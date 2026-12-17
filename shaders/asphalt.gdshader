@@ -13,12 +13,13 @@ void fragment(){
 	float track = smoothstep(0.035,0.075,abs(abs(lane-0.22)-0.067));
 	float line = 1.0-smoothstep(0.005,0.007+fwidth(lane),abs(lane-0.452));
 	float center = (1.0-smoothstep(0.004,0.006+fwidth(lane),lane))*step(fract(UV.y*1.5),0.46);
-	vec3 base = tar*(0.59+track*0.19+0.35*patch);
+	vec3 base = tar*(0.39+track*0.11+0.21*patch);
 	float paint = clamp(0.75+(grit-0.65)*2.0,0.08,0.97);
 	base = mix(base,vec3(0.68,0.65,0.55),line*paint);
 	base = mix(base,vec3(0.91,0.58,0.09),center*paint);
 	ALBEDO = base * (1.0-0.56*wet);
-	ROUGHNESS = mix(0.3+0.64*grit,0.035+0.18*patch,wet);
+	SPECULAR = mix(0.22,0.57,wet);
+	ROUGHNESS = mix(0.64+0.32*grit,0.035+0.18*patch,wet);
 	NORMAL_MAP = texture(normals,uv).rgb;
-	NORMAL_MAP_DEPTH = mix(0.78,0.13,wet);
+	NORMAL_MAP_DEPTH = mix(0.22,0.075,wet);
 }

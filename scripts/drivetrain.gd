@@ -175,9 +175,10 @@ func step(dt: float, u: float, mass: float, radius: float, traction: float, brak
 		elif r < redline - 220.0:
 			fuel_cut = false
 		# idle control valve: holds idle, but has limited strength, so a heavy load stalls it
-		var gov := clampf(idle_base + (idle_rpm - r) / 250.0 * idle_assist, 0.0, idle_base + idle_assist)
-		var stability := smoothstep(stall_rpm*0.83, idle_rpm*0.98, r)
-		thr = maxf(throttle, gov) * stability
+		var boost := idle_assist * clampf((idle_rpm-r)/105.0,0,1)
+		var gov := idle_base * clampf(1.0+(idle_rpm-r)/140.0,0,1)
+		var stability := smoothstep(stall_rpm*0.83, idle_rpm*0.88, r)
+		thr = minf(1.0,maxf(throttle, gov) + boost) * stability
 		if fuel_cut:
 			thr = 0.0
 		if lug > 0.05:
@@ -203,7 +204,7 @@ func step(dt: float, u: float, mass: float, radius: float, traction: float, brak
 
 	# --- coupled solve: engine <-clutch-> wheels <-tyre-> car ---
 	var g := ratio()
-	var cap_c := max_clutch * pow(engagement, 1.6) * dt
+	var cap_c := max_clutch * (0.24*engagement + 0.76*pow(engagement,6.0)) * dt
 	var cap_t := traction * dt
 	var ie := inertia
 	var iw := wheel_inertia

@@ -23,6 +23,7 @@ const CABIN := {
 }
 
 var exterior: MeshInstance3D
+var trim := Node3D.new()
 var spec: Dictionary
 var dt: Drivetrain
 var world: GameWorld
@@ -116,9 +117,10 @@ func setup(s: Dictionary, w: GameWorld) -> void:
 	exterior = preload("res://scripts/models.gd").place(self,s.model,Vector3(wd,s.height,ln),Transform3D(Basis.IDENTITY,Vector3(0,0,(a-b)*0.5)),0)
 	var finish := exterior.mesh.surface_get_material(0).duplicate() as StandardMaterial3D
 	finish.clearcoat_enabled = true
-	finish.clearcoat = 0.72
+	finish.clearcoat = 0.38
 	finish.clearcoat_roughness = 0.17
 	exterior.material_override = finish
+	_fit_rear_trim(wd,ln,s.height)
 	set_view(0)
 
 
@@ -126,6 +128,7 @@ func set_view(mode: int) -> void:
 	var internal := mode >= 2
 	body.visible = internal
 	exterior.visible = not internal
+	trim.visible = not internal
 	for wheel in wheel_pivots:
 		wheel.visible = internal
 	for light in spots:
@@ -844,3 +847,42 @@ func _build_visual() -> void:
 		gp.position = Vector3(wheel_pivots[i].position.x, 0.15, wheel_pivots[i].position.z)
 		add_child(gp)
 		smokes.append(gp)
+
+
+# Fit trim against the actual rear surface, even on cars with tapered corners.
+func _fit_rear_trim(width: float, length_m: float, height_m: float) -> void:
+	add_child(trim)
+	var triangles := TriangleMesh.new()
+	triangles.create_from_faces(exterior.transform * exterior.mesh.get_faces())
+	var depth := func(x: float,y: float) -> float:
+		var result := triangles.intersect_ray(Vector3(x,y,-length_m),Vector3.BACK)
+		return result.position.z if not result.is_empty() else (a-b-length_m)*0.5
+	var py := height_m * (0.32 if spec.style != "pickup" else 0.38)
+	var pz: float = depth.call(0,py)
+	var black := _mat(Color("111318"))
+	_box(trim,Vector3(0.545,0.143,0.063),Vector3(0,py,pz-0.01),black)
+	_box(trim,Vector3(0.518,0.116,0.012),Vector3(0,py,pz-0.047),_mat(Color("fefbed")))
+	_box(trim,Vector3(0.037,0.116,0.014),Vector3(0.24,py,pz-0.049),_mat(Color("1454a1")))
+	var plate := Label3D.new()
+	plate.text = "KA 03 MG 2417"
+	plate.font_size = 52
+	plate.modulate = Color.BLACK
+	plate.outline_size = 0
+	plate.pixel_size = 0.00114
+	plate.rotation.y = PI
+	plate.position = Vector3(-0.015,py,pz-0.06)
+	trim.add_child(plate)
+	for side in [-1,1]:
+		var y := height_m * (0.51 if spec.style != "pickup" else 0.48)
+		for i in 7:
+			var x: float = side*width*(0.246+i*0.029)
+			var z: float = depth.call(x,y)
+			var slope: float = (depth.call(x+0.02,y)-depth.call(x-0.02,y))/0.04
+			var w := width*0.03*sqrt(1+minf(1,slope*slope))
+			var yaw_lamp := -atan(clampf(slope,-1.0,1.0))
+			var bezel := _box(trim,Vector3(w,0.091,0.062),Vector3(x,y,z-0.006),black)
+			bezel.rotation.y = yaw_lamp
+			var lens := _box(trim,Vector3(w,0.037,0.035),Vector3(x,y+0.01,z-0.04),brake_mat)
+			lens.rotation.y = yaw_lamp
+			if i<2:
+				_box(trim,Vector3(w,0.017,0.025),Vector3(x,y-0.023,z-0.038),rev_mat)

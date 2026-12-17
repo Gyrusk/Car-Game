@@ -172,6 +172,12 @@ func _info(car: CarSim, d: Drivetrain) -> void:
 		_text("Clutch in (L2) or neutral, then press %s to start the engine" % ("Y" if thumb else "X"), p + Vector2(0, 76), 14, Color(1, 0.9, 0.5), HORIZONTAL_ALIGNMENT_LEFT)
 	elif inp.device >= 0 and d.gear == 0 and absf(car.u) < 0.5:
 		_text("Clutch in (L2), %s for 1st gear, then ease the clutch out to the bite point" % ("B" if thumb else "R1"), p + Vector2(0, 76), 14, Color(1, 1, 1, 0.75), HORIZONTAL_ALIGNMENT_LEFT)
+	if d.gear != 0:
+		var factor := 0.621371 if main.settings.mph else 1.0
+		var unit := "mph" if main.settings.mph else "km/h"
+		var low := roundi(d.speed_at_rpm(d.gear,d.idle_rpm)*factor)
+		var high := roundi(d.speed_at_rpm(d.gear,d.redline)*factor)
+		_text("Idle to redline   %d - %d %s   /   %s" % [low,high,unit,"Coupled" if d.clutch_locked else "Clutch open" if d.engagement == 0 else "Slipping"],p+Vector2(0,103),15,Color("ffd485"),HORIZONTAL_ALIGNMENT_LEFT)
 	var atmo: Atmosphere = main.atmo
 	_text("%s   %s" % [atmo.clock_text(), Atmosphere.WEATHER_NAMES[atmo.weather]], Vector2(size.x - 125.0, 250.0), 16, Color(1, 1, 1, 0.8))
 

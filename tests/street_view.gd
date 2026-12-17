@@ -2,6 +2,7 @@ extends SceneTree
 var main: Node
 var frame := 0
 func _init() -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://tests/shots"))
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 
