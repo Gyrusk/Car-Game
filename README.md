@@ -378,6 +378,10 @@ godot --path . --resolution 1600x900 -s tests/gallery.gd
 `tests/gears.gd`, `lugging.gd`, `drivetrain_test.gd`, `fleet_test.gd`, `handling.gd`, `sim_test.gd`,
 `traffic_test.gd`, `input_test.gd` are tracked; `.work/` holds temporary development probes.
 
+**Fresh-checkout verification:** a fresh `git clone` of this repository was imported headlessly
+(`--import`, exit 0) and passed `gears.gd`, `fleet_test.gd`, `handling.gd`, `traffic_test.gd` and
+`input_test.gd` without relying on any local untracked files or existing `.godot` cache.
+
 ## Project architecture
 
 ```
