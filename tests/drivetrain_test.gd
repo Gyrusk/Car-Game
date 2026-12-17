@@ -75,6 +75,30 @@ func _init() -> void:
 		check(c.dt.state == "running" and c.speed_kmh() > 4.0, "%s human launch (state %s %.1f km/h)" % [s.name, c.dt.state, c.speed_kmh()])
 		c.queue_free()
 
+		# Light-throttle 1st-gear launches from settled idle (25%, and 15% should
+		# at least move off cleanly) must not stall.
+		for launch_thr in [0.25, 0.15]:
+			c = new_car(idx)
+			start(c)
+			sim(c, 2.0, 0.0, 1.0)
+			c.dt.gear = 1
+			human_launch(c, launch_thr)
+			sim(c, 1.5, launch_thr, 0.0)
+			check(c.dt.state == "running" and c.u > 0.2 and c.speed_kmh() > 2.0, "%s 1st-gear %d%% launch should move off (state %s %.1f km/h)" % [s.name, int(launch_thr * 100.0), c.dt.state, c.speed_kmh()])
+			c.queue_free()
+
+		# Reverse launches from settled idle at 25% and 35% throttle must succeed
+		# and move backwards for every vehicle.
+		for rev_thr in [0.25, 0.35]:
+			c = new_car(idx)
+			start(c)
+			sim(c, 2.0, 0.0, 1.0)
+			c.dt.gear = -1
+			human_launch(c, rev_thr)
+			sim(c, 1.5, rev_thr, 0.0)
+			check(c.dt.state == "running" and c.u < -0.2 and c.speed_kmh() > 2.0, "%s reverse %d%% launch should move backwards (state %s u %.2f)" % [s.name, int(rev_thr * 100.0), c.dt.state, c.u])
+			c.queue_free()
+
 		# clutch dump at idle in 1st stalls
 		c = new_car(idx)
 		start(c)
@@ -92,14 +116,77 @@ func _init() -> void:
 		check(c.dt.state == "stalled", "%s 3rd-gear start should stall" % s.name)
 		c.queue_free()
 
-		# 2nd gear gentle launch with a little more throttle can succeed for diesels
+		# Diesels tolerate a deeper low-rpm dip than petrols before the hard stall
+		# cutoff: at 0.84x idle in 2nd petrol is already stalled while a diesel
+		# is still running (and lugging).
 		c = new_car(idx)
 		start(c)
 		c.dt.gear = 2
-		human_launch(c, 0.55, 2.5)
-		sim(c, 1.0, 0.55, 0.0)
+		var v84: float = c.dt.speed_at_rpm(2, c.dt.idle_rpm * 0.84) / 3.6
+		c.u = v84
+		for j in 4:
+			c.omega[j] = c.u / c.R
+		c.dt.wheel_w = c.u / c.R
+		c.dt.engine_w = c.dt.ratio() * (c.u / c.R)
+		c.dt.set_clutch(0.0)
+		sim(c, 0.15, 0.0, 0.0)
 		if s["diesel"]:
-			check(c.dt.state == "running", "%s 2nd-gear diesel launch with 55%% throttle" % s.name)
+			check(c.dt.state == "running" and c.dt.lug > 0.5, "%s diesel should still lug at 0.84x idle in 2nd (state %s lug %.2f)" % [s.name, c.dt.state, c.dt.lug])
+		else:
+			check(c.dt.state == "stalled", "%s petrol should stall below 0.86x idle in 2nd (state %s)" % [s.name, c.dt.state])
+		c.queue_free()
+
+		# 4th gear closed-throttle coast-down from 30 km/h: must lug and stall, and
+		# braking afterwards must not trigger a stall -> bump -> stall flap.
+		c = new_car(idx)
+		start(c)
+		c.dt.gear = 4
+		c.u = 30.0 / 3.6
+		for j in 4:
+			c.omega[j] = c.u / c.R
+		c.dt.wheel_w = c.u / c.R
+		c.dt.engine_w = c.dt.ratio() * (c.u / c.R)
+		c.dt.set_clutch(0.0)
+		var peak_lug := 0.0
+		var stalled_at := -1.0
+		for i in int(16.0 / DT):
+			c.in_throttle = 0.0
+			c.in_clutch = 0.0
+			c.in_brake = 0.0
+			c.in_steer = 0.0
+			c.physics_step(DT)
+			peak_lug = maxf(peak_lug, c.dt.lug)
+			if c.dt.state == "stalled":
+				stalled_at = i * DT
+				break
+		check(stalled_at >= 0.0 and peak_lug > 0.5, "%s should lug and stall coasting in 4th from 30 km/h (%.2fs lug %.2f)" % [s.name, stalled_at, peak_lug])
+		var stalls_before: int = c.dt.stalls
+		for i in int(1.5 / DT):
+			c.in_throttle = 0.0
+			c.in_clutch = 0.0
+			c.in_brake = 0.5
+			c.physics_step(DT)
+		check(c.dt.state == "stalled" and c.dt.stalls == stalls_before, "%s braking after stall must not flap bump/stall" % s.name)
+		c.queue_free()
+
+		# Same 4th gear coast-down with the clutch pressed must never lug or stall.
+		c = new_car(idx)
+		start(c)
+		c.dt.gear = 4
+		c.u = 30.0 / 3.6
+		for j in 4:
+			c.omega[j] = c.u / c.R
+		c.dt.wheel_w = c.u / c.R
+		c.dt.engine_w = c.dt.idle_rpm / c.dt.TO_RPM
+		c.dt.set_clutch(1.0)
+		var clutch_lug := 0.0
+		for i in int(1.0 / DT):
+			c.in_throttle = 0.0
+			c.in_clutch = 1.0
+			c.in_brake = 0.2
+			c.physics_step(DT)
+			clutch_lug = maxf(clutch_lug, c.dt.lug)
+		check(c.dt.state == "running" and clutch_lug == 0.0, "%s clutch pressed should prevent lugging/stalling" % s.name)
 		c.queue_free()
 
 		# downhill engine braking in gear vs neutral coasting
@@ -170,11 +257,12 @@ func _init() -> void:
 	# ---------------- reverse with clutch pressed; refuse above 1 m/s
 	c = new_car(0)
 	start(c)
+	sim(c, 2.0, 0.0, 1.0)
 	c.dt.gear = -1
 	c.dt.shift_to(-1, true, 0.0)
-	human_launch(c, 0.30)
-	sim(c, 1.0, 0.3, 0.0)
-	check(c.speed_kmh() > 1.0 and c.u < 0.0, "reverse drives backwards (u %.2f)" % c.u)
+	human_launch(c, 0.35)
+	sim(c, 1.0, 0.35, 0.0)
+	check(c.dt.state == "running" and c.speed_kmh() > 1.0 and c.u < 0.0, "reverse drives backwards (u %.2f state %s)" % [c.u, c.dt.state])
 	c.place(0.0, 0.0, 0.0)
 	c.dt.gear = 1
 	c.u = 5.0

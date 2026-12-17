@@ -100,6 +100,14 @@ Textures (1K JPG: diffuse, OpenGL normal, ARM) downloaded to `assets/world/tex/`
 - [Pavement 02](https://polyhaven.com/a/pavement_02) - `pavement_02_*.jpg`
 - [Brick Pavement 02](https://polyhaven.com/a/brick_pavement_02) - `brick_pavement_02_*.jpg`
 - [Asphalt 04](https://polyhaven.com/a/asphalt_04) - `asphalt_04_*.jpg` (worn repair patches in the road shader)
+- [Asphalt 02](https://polyhaven.com/a/asphalt_02) - 2K set (see below)
+
+2K runtime replacement maps (36 JPGs, VRAM-compressed with mipmaps) downloaded to
+`assets/world/tex2k/`, swapped onto the world shaders at runtime by `scripts/post_fx.gd`:
+`leafy_grass`, `red_laterite_soil_stones`, `rock_face_03`, `brown_mud_dry`, `painted_plaster_wall`,
+`concrete_wall_003`, `clay_roof_tiles_02`, `corrugated_iron`, `pavement_02`, `brick_pavement_02`,
+`asphalt_02`, `asphalt_04` — each as diffuse (`_diff`), OpenGL normal (`_nor`) and ARM
+(`_arm`/`_rough`) maps.
 
 Model (CC0):
 
@@ -204,9 +212,13 @@ All assets used by the pedestrian and rider systems (`scripts/pedestrians.gd`,
 - **Source:** https://mint.gg/free-3d-models/black-cruiser-motorcycle (pre-existing
   `assets/black-cruiser-motorcycle.glb`, unchanged)
 - **License:** CC0 1.0 Universal
-- **Use (`scripts/riders.gd`, wired into `main.gd` for motorcycle traffic on the inner city circuits):** scaled to 1.95 m length,
-  six duplicated materials with tinted albedo colours for paint variety; riders are the
-  packed Vinish.Dev citizens posed astride procedurally with two-bone IK.
+- **Use (`scripts/traffic_riders.gd`, `scripts/traffic.gd`, `scripts/riders.gd`):** scaled to
+  1.95 m length. Every traffic motorcycle (kind 2 in `traffic.gd`) is built by `traffic_riders.gd`
+  with the native PBR paint/chrome materials and a posed rider — 24 motorcycles, 10 of them carrying
+  a pillion holding the rider's waist; riders are the packed Vinish.Dev citizens posed astride
+  procedurally with two-bone IK to the fitted saddle, grips and pegs and a procedural lean/steer
+  pose. `scripts/riders.gd` is an optional free-loop rider layer using the same shared helper; it
+  is disabled by default (`enabled = false`) so near-miss bikes are not duplicated.
 
 ## 3.4 Original work (no third-party assets)
 
@@ -214,6 +226,8 @@ All assets used by the pedestrian and rider systems (`scripts/pedestrians.gd`,
   StandardMaterial3D colours ("CHAI" Label3D uses Godot's built-in font).
 - `shaders/citizen.gdshader`, procedural gesture overlays, crowd layout, behaviour and
   culling logic in `scripts/pedestrians.gd`, `scripts/citizens_lib.gd`, `scripts/riders.gd`.
+- `scripts/traffic_riders.gd` — shared motorcycle/rider/pillion builder, pose IK and fit-scaling
+  helpers used by traffic.gd and riders.gd.
 
 ## 3.5 Considered but not used
 

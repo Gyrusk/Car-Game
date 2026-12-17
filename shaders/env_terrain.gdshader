@@ -100,9 +100,9 @@ void fragment() {
 	float fl = 1.0 - clamp(wet, 0.0, 1.0);
 	base_d *= mix(1.0, 0.6, clamp(wet, 0.0, 1.0) * 0.85);
 	float rough = clamp(arm.g, 0.18, 1.0);
-	float puddle = smoothstep(0.58, 0.78, vnoise(uv * 0.09 + 3.7)) * smoothstep(0.45, 0.9, wet) * smoothstep(0.75, 0.98, w.g + w.r * 0.6);
-	rough = mix(rough, 0.05, puddle);
-	base_d = mix(base_d, base_d * 0.55, puddle);
+	float puddle = smoothstep(0.62, 0.82, vnoise(uv * 0.075 + 3.7)) * smoothstep(0.45, 0.9, wet) * smoothstep(0.55, 0.85, w.g + w.r * 0.6);
+	rough = mix(rough, 0.09, puddle);
+	base_d = mix(base_d, base_d * 0.72, puddle);
 
 	vec3 nw = normalize(vec3(nm.x * 0.85 * detail, 1.0, nm.y * 0.85 * detail));
 	// recover steep slope normal detail for cliffs
@@ -110,8 +110,8 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(vert_n, 0.0)).xyz);
 
 	ALBEDO = base_d;
-	ROUGHNESS = mix(rough, 0.12, puddle * 0.6);
-	SPECULAR = mix(0.32, 0.6, clamp(wet, 0.0, 1.0));
+	ROUGHNESS = mix(rough, 0.14, puddle * 0.6);
+	SPECULAR = mix(0.32, 0.5, clamp(wet, 0.0, 1.0));
 	AO = arm.r;
 	AO_LIGHT_AFFECT = 0.5;
 	METALLIC = 0.0;

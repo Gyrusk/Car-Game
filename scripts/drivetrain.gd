@@ -13,6 +13,28 @@ const TO_RPM := 60.0 / TAU
 const COUPLE_K := 4500.0 # clutch coupling stiffness (Nm per rad/s)
 const HEAT_CAPACITY := 85000.0 # J before clutch reaches fade temperature
 const REV_MATCH_TOL := 140.0 # rpm for clutchless shifts
+# Stall threshold as a fraction of idle rpm once the clutch is locked in gear.
+# Petrol engines are less tolerant of low-speed lugging than torquey diesels.
+const PETROL_STALL_IDLE_FRAC := 0.86
+const DIESEL_STALL_IDLE_FRAC := 0.82
+# First/reverse have idle-creep and launch help, so they tolerate a deeper dip.
+const PETROL_FIRST_STALL_IDLE_FRAC := 0.62
+const DIESEL_FIRST_STALL_IDLE_FRAC := 0.58
+# Lug onset at zero load (fraction of idle); added load advances the onset.
+const LUG_LOAD_BASE := 1.15
+const LUG_LOAD_SPAN_PETROL := 0.20
+const LUG_LOAD_SPAN_DIESEL := 0.16
+# Time the engine may spend below the hard cutoff before it is declared stalled.
+const STALL_GRACE := 0.06
+const BUMP_COOLDOWN := 0.8 # s after a stall before a bump start is allowed
+const BUMP_MIN_SPEED := 3.0 # m/s road speed required for a bump start
+# Launch assistance (start-off gears only, while the clutch actually slips).
+const LAUNCH_TQ_GAIN := 0.55 # fraction of peak torque available at full pedal
+const LAUNCH_PEDAL_REF := 0.20 # throttle that requests full launch assistance
+const LAUNCH_RPM_LO := 1.3 # fade launch torque out between these x idle
+const LAUNCH_RPM_HI := 2.8
+const LAUNCH_SPEED_LO := 4.0 # m/s; road speed guard for start-off assist
+const LAUNCH_SPEED_HI := 12.0
 
 var spec: Dictionary
 var gears: Array
@@ -82,6 +104,9 @@ var _prev_rpm := 0.0
 var _prev_tq := 0.0
 var _ref_wheel_w := 0.0
 var _was_running := false
+var _cutoff_timer := 0.0
+var _bump_cooldown := 0.0
+var _low_mult := 1.0
 
 
 func _init(s: Dictionary) -> void:
@@ -123,14 +148,17 @@ func _init(s: Dictionary) -> void:
 
 func curve(r: float) -> float:
 	var t: Array = spec["torque"]
+	var raw := float(t[t.size() - 1][1])
 	if r <= float(t[0][0]):
-		return float(t[0][1])
-	for i in range(1, t.size()):
-		if r <= float(t[i][0]):
-			var r0: float = t[i - 1][0]
-			var r1: float = t[i][0]
-			return lerpf(float(t[i - 1][1]), float(t[i][1]), (r - r0) / (r1 - r0))
-	return float(t[t.size() - 1][1])
+		raw = float(t[0][1])
+	else:
+		for i in range(1, t.size()):
+			if r <= float(t[i][0]):
+				var r0: float = t[i - 1][0]
+				var r1: float = t[i][0]
+				raw = lerpf(float(t[i - 1][1]), float(t[i][1]), (r - r0) / (r1 - r0))
+				break
+	return raw * low_rpm_factor(r)
 
 
 ## Closed-throttle mechanical friction + pumping loss (Nm).
@@ -301,6 +329,7 @@ func _combustion_torque(dt: float) -> float:
 			if r > 110.0:
 				state = "running"
 				engine_w = maxf(engine_w, (stall_rpm + 260.0) / TO_RPM)
+				_cutoff_timer = 0.0
 				events.append("start")
 				running_time = 0.0
 			elif crank_t > 2.0:
@@ -323,7 +352,11 @@ func _combustion_torque(dt: float) -> float:
 		fuel_cut = false
 	# --- idle governor (torque based) ---
 	var fr := friction(r)
-	var effective_curve := maxf(curve(r) + fr, 1.0)
+	var boost_mult := boost_torque_mult()
+	var curve_tq := curve(r)
+	# WOT torque actually available right now (includes turbo authority), used as
+	# the denominator for throttle requests so the idle governor is consistent.
+	var effective_curve := maxf(curve_tq * boost_mult + fr, 1.0)
 	var base_tq := fr + _accessory_torque()
 	var droop_tq := clampf((idle_rpm - r) * idle_kp, 0.0, idle_tq_cap)
 	# derivative damping keeps the electrically controlled idle dead-beat
@@ -340,14 +373,29 @@ func _combustion_torque(dt: float) -> float:
 		if r > idle_rpm:
 			var f := clampf((r - idle_rpm) / maxf(1.0, idle_rpm * (idle_edge - 1.0)), 0.0, 1.0)
 			gov_final = lerpf(gov_thr, 0.0, f)
-	# launch assistance adds air/fuel on top of the driver's pedal while the clutch slips
+	# The idle governor loses authority once the clutch locks in gear, so a
+	# manually shifted high gear cannot be rescued indefinitely by idle air.
+	gov_final *= _governor_scale()
+	# Launch assistance adds air/fuel on top of the driver's pedal only while
+	# the clutch is actually slipping at low road speed during a start-off in
+	# 1st, 2nd or reverse (never rescues a locked drivetrain in a high gear).
 	var launch_thr := 0.0
-	if gear != 0 and engagement > 0.01:
-		var slip_w := absf(engine_w - ratio() * _ref_wheel_w)
-		var slipping := clampf(slip_w / 18.0, 0.0, 1.0)
-		var pedal := clampf(throttle / 0.30, 0.0, 1.0)
-		var droop_f := clampf((idle_rpm * 1.45 - r) / (idle_rpm * 0.60), 0.0, 1.0)
-		launch_thr = idle_tq_cap * 2.0 * slipping * pedal * droop_f / effective_curve
+	if (gear == 1 or gear == 2 or gear == -1) and engagement > 0.01:
+		var slip_w := absf(engine_w - ratio() * _low_mult * _ref_wheel_w)
+		var slipping := clampf((slip_w - 3.0) / 16.0, 0.0, 1.0)
+		if slipping > 0.0:
+			var road_speed := absf(_ref_wheel_w) * float(spec["wheel_radius"])
+			var low_speed := 1.0 - smoothstep(LAUNCH_SPEED_LO, LAUNCH_SPEED_HI, road_speed)
+			var pedal := clampf(throttle / LAUNCH_PEDAL_REF, 0.0, 1.0)
+			var gear_gain := 1.0
+			if gear == 2:
+				gear_gain = 0.45
+			elif gear == -1:
+				# Compensate for reverse often being slightly taller than 1st.
+				gear_gain = clampf(float(gears[0]) / maxf(reverse_ratio, 0.1), 0.8, 1.3)
+			var rpm_fade := 1.0 - smoothstep(idle_rpm * LAUNCH_RPM_LO, idle_rpm * LAUNCH_RPM_HI, r)
+			var assist_tq := peak_torque * LAUNCH_TQ_GAIN * pedal * slipping * low_speed * gear_gain * rpm_fade
+			launch_thr = assist_tq / effective_curve
 	eff_throttle = clampf(maxf(driver_eff, gov_final) + launch_thr, 0.0, 1.0)
 	var stability := smoothstep(stall_rpm * 0.75, idle_rpm * 0.66, r)
 	var thr := eff_throttle * stability
@@ -358,48 +406,98 @@ func _combustion_torque(dt: float) -> float:
 	# --- irregular firing when lugging ---
 	# Combustion roughness hurts most at light throttle; opening the pedal steadies the burn.
 	if lug > 0.0:
-		var ripple := 0.5 + 0.32 * sin(pulse_phase * cyl) + 0.18 * sin(pulse_phase)
-		var lug_gain := 1.05 * (1.0 - 0.68 * clampf(driver_eff / 0.30, 0.0, 1.0))
-		thr *= 1.0 - lug * lug_gain * ripple
+		var pedal_f := clampf(driver_eff / 0.30, 0.0, 1.0)
+		var ripple := 0.34 * sin(pulse_phase * cyl) + 0.16 * sin(pulse_phase)
+		var loss := 0.28 * lug * (1.0 - 0.5 * pedal_f)
+		var fluct := ripple * lug * (1.0 - 0.65 * pedal_f)
+		thr *= maxf(0.0, 1.0 - loss + fluct)
 	_update_turbo(dt, boost_control_thr)
 	# Partial throttle also reduces pumping losses, hence (curve + friction) * thr - friction.
-	var tq := (curve(r) * boost_torque_mult() + fr) * thr - fr - _accessory_torque()
+	var tq := (curve_tq * boost_mult + fr) * thr - fr - _accessory_torque()
 	return tq
+
+
+## Combustion stability / volumetric efficiency falls away below idle rpm.
+## Full-load torque is only trustworthy from slightly below idle upward; low
+## engine speeds cannot deliver anywhere near the dyno-curve torque.
+func low_rpm_factor(r: float) -> float:
+	# Full-load torque falls away below idle as breathing and combustion quality
+	# deteriorate; it recovers smoothly to 1.0 by ~0.8 x idle.
+	var x := (r - idle_rpm * 0.15) / (idle_rpm * 0.65)
+	return clampf(x, 0.0, 1.0)
+
+
+## Idle-governor authority (0..1). Full in neutral; scaled down as the clutch
+## locks in a gear so the governor cannot act as unlimited anti-stall.
+func _governor_scale() -> float:
+	if gear == 0:
+		return 1.0
+	var gear_auth := 1.0 # 1st and reverse: full idle-creep help
+	if gear == 2:
+		gear_auth = 0.30
+	elif gear >= 3:
+		gear_auth = 0.0
+	# While the clutch is actually slipping during a start-off, full idle control
+	# is available to keep the engine alive. Once the clutch hooks up, authority
+	# is limited to this gear's budget (3rd+ gets none).
+	var slip_rpm := absf(engine_w - ratio() * _low_mult * _ref_wheel_w) * TO_RPM
+	var slipping_f := smoothstep(30.0, 90.0, slip_rpm) * smoothstep(0.01, 0.20, engagement)
+	var hooked := smoothstep(0.55, 0.92, engagement)
+	return lerpf(lerpf(1.0, gear_auth, hooked), 1.0, slipping_f)
 
 
 func _update_lug_and_stall(dt: float) -> void:
 	var r := rpm()
+	_bump_cooldown = maxf(0.0, _bump_cooldown - dt)
 	var coupled := 0.0
 	if gear != 0:
 		coupled = smoothstep(0.63, 0.98, engagement)
 	if state == "running":
 		var strain := clampf(maxf(load_fraction, throttle * coupled), 0.0, 1.0)
-		var cutoff := lerpf(stall_rpm, idle_rpm * (0.74 if diesel else 0.80), strain * 0.30 * coupled)
-		if r < cutoff:
-			state = "stalled"
-			stalls += 1
-			events.append("stall")
-			lug = 0.0
-			shudder = 0.0
-			return
-		if coupled > 0.0:
-			# Below idle even modest road load can upset combustion. At high
-			# demand, lugging starts earlier, particularly on small petrol engines.
-			var threshold := idle_rpm * (0.99 + (0.42 if diesel else 0.62) * strain)
-			var deficit := clampf((threshold - r) / maxf(1.0, threshold - cutoff), 0.0, 1.0)
+		var cut_frac := 0.0
+		if gear == 1 or gear == -1:
+			cut_frac = DIESEL_FIRST_STALL_IDLE_FRAC if diesel else PETROL_FIRST_STALL_IDLE_FRAC
+		elif gear == 2:
+			cut_frac = DIESEL_STALL_IDLE_FRAC if diesel else PETROL_STALL_IDLE_FRAC
+		elif gear >= 3:
+			cut_frac = DIESEL_STALL_IDLE_FRAC if diesel else PETROL_STALL_IDLE_FRAC
+		var gear_cut := idle_rpm * cut_frac
+		# Neutral/free-revving only stalls at the mechanical limit; once the
+		# clutch hooks up, the gear cutoff dominates and demands a decisive stall.
+		var cutoff := lerpf(stall_rpm, gear_cut, coupled)
+		var threshold := idle_rpm * (LUG_LOAD_BASE + (LUG_LOAD_SPAN_DIESEL if diesel else LUG_LOAD_SPAN_PETROL) * strain)
+		if coupled > 0.0 and gear != 0 and cut_frac > 0.0:
+			var deficit := clampf((threshold - r) / maxf(1.0, threshold - idle_rpm * cut_frac), 0.0, 1.0)
 			lug = coupled * deficit
 			shudder = lug * (0.72 * sin(pulse_phase) + 0.28 * sin(pulse_phase * cyl))
 		else:
 			lug = 0.0
 			shudder = 0.0
+		if r < cutoff:
+			# Hold the cutoff briefly so lugging/shudder registers and the engine
+			# stumbles, then stall decisively (no equilibrium below the cutoff).
+			_cutoff_timer += dt
+			if _cutoff_timer >= STALL_GRACE:
+				state = "stalled"
+				stalls += 1
+				events.append("stall")
+				_cutoff_timer = 0.0
+				_bump_cooldown = BUMP_COOLDOWN
+				return
+		else:
+			_cutoff_timer = 0.0
 	else:
+		_cutoff_timer = 0.0
 		lug = 0.0
 		shudder = 0.0
 		# bump start: rolling in gear with the clutch out spins the engine back to life
-		if state == "stalled" and gear != 0 and engagement > 0.6:
+		if state == "stalled" and _bump_cooldown <= 0.0 and gear != 0 and engagement > 0.6:
 			var restart_rpm := maxf(idle_rpm * 0.95, stall_rpm + 260.0)
-			if r > restart_rpm and absf(_ref_wheel_w) * absf(ratio()) * TO_RPM > idle_rpm:
+			var dragged_rpm := absf(_ref_wheel_w) * absf(ratio() * _low_mult) * TO_RPM
+			var road_speed := absf(_ref_wheel_w) * float(spec["wheel_radius"])
+			if r > restart_rpm and dragged_rpm > restart_rpm and road_speed > BUMP_MIN_SPEED:
 				state = "running"
+				_cutoff_timer = 0.0
 				events.append("bump")
 	# over-rev protection / damage
 	if state == "running":
@@ -426,6 +524,7 @@ func _update_lug_and_stall(dt: float) -> void:
 ## Returns torque delivered to the driven axle (Nm, before per-wheel splitting).
 func drive_step(dt: float, wheel_w_ref: float, i_out: float, low_mult: float = 1.0) -> float:
 	_ref_wheel_w = wheel_w_ref
+	_low_mult = low_mult
 	var g := ratio() * low_mult
 	var tq_e := _combustion_torque(dt)
 	clutch_capacity = _clutch_capacity_now()
@@ -438,10 +537,11 @@ func drive_step(dt: float, wheel_w_ref: float, i_out: float, low_mult: float = 1
 		var denom := 1.0 + dt * COUPLE_K * (1.0 / inertia + (g * g) / maxf(i_out, 0.05))
 		rel_after = rel / denom
 		tq_clutch = clampf(COUPLE_K * rel_after, -clutch_capacity, clutch_capacity)
-		# clutch heating / cooling
+		# clutch heating / cooling (an engaged, non-slipping clutch sheds heat faster)
 		var slip := absf(engine_w - g * wheel_w_ref)
 		var power := absf(tq_clutch) * slip
-		clutch_heat = clampf(clutch_heat + power * dt / HEAT_CAPACITY - clutch_heat * dt * 0.11, 0.0, 1.4)
+		var cool := 0.11 + (1.20 if absf(tq_clutch) < clutch_capacity * 0.9 else 0.0)
+		clutch_heat = clampf(clutch_heat + power * dt / HEAT_CAPACITY - clutch_heat * dt * cool, 0.0, 1.4)
 		if clutch_heat > 1.0:
 			clutch_wear = minf(1.0, clutch_wear + (clutch_heat - 1.0) * dt * 0.02)
 	else:

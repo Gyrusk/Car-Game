@@ -117,8 +117,9 @@ func _run() -> void:
 		main.menu_open = false
 
 	# ---------------------------------------------------------- vehicle gallery loop
-	var studio := _road_pose(0.0, -200.0, 2.4)
-	studio = _road_pose(-4.0, -205.0, 2.3)
+	# Mid-block on the traffic-free x = 0 street, facing +Z, clear of metro pylons and
+	# kerbside props; camera offsets stay on the carriageway so studio shots are unobstructed.
+	var studio := {"pos": Vector2(0.0, -145.0), "yaw": 0.0}
 	for idx in main.cars.size():
 		var s: Dictionary = main.cars[idx]
 		var id: String = String(s["id"])
@@ -134,7 +135,7 @@ func _run() -> void:
 			# front 3/4 studio
 			var cp: Vector3 = main.car.global_position
 			var b := Basis(Vector3.UP, yaw)
-			_look_from(cp + b * Vector3(3.4, 1.65, 5.4), cp + Vector3.UP * 0.72, 38.0)
+			_look_from(cp + b * Vector3(2.6, 1.4, 4.7), cp + Vector3.UP * 0.72, 38.0)
 			main.world.pedestrians.advance(0.0, Vector3(cp.x, 0.0, cp.z))
 			await _save("car_%s_front34" % id)
 			# cockpit view (HUD hidden for the interior showcase)
@@ -152,13 +153,13 @@ func _run() -> void:
 			var cp2: Vector3 = main.car.global_position
 			var b2 := Basis(Vector3.UP, float(studio["yaw"]))
 			# rear 3/4
-			_look_from(cp2 + b2 * Vector3(-3.2, 1.7, -5.4), cp2 + Vector3.UP * 0.75, 38.0)
+			_look_from(cp2 + b2 * Vector3(-2.6, 1.45, -4.8), cp2 + Vector3.UP * 0.75, 38.0)
 			await _save("car_%s_rear34" % id)
 			# side
-			_look_from(cp2 + b2 * Vector3(6.4, 1.35, 0.15), cp2 + Vector3.UP * 0.72, 36.0)
+			_look_from(cp2 + b2 * Vector3(4.8, 1.15, 0.15), cp2 + Vector3.UP * 0.72, 36.0)
 			await _save("car_%s_side" % id)
 			# wheel close-up
-			_look_from(cp2 + b2 * Vector3(2.1, 0.58, 2.25), cp2 + b2 * Vector3(0.8, 0.34, 1.28), 34.0)
+			_look_from(cp2 + b2 * Vector3(1.9, 0.52, 2.15), cp2 + b2 * Vector3(0.8, 0.34, 1.28), 34.0)
 			await _save("car_%s_wheel" % id)
 			# dashboard view with HUD visible
 			main.cam.global_transform = main.car.global_transform * main.car.visual.get_view_transform(3, 2)

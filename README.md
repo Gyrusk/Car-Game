@@ -17,11 +17,15 @@ Indian-market cars; all third-party assets are CC0 or CC BY 4.0 (see [CREDITS.md
   interior, separate rotating wheels, steering wheel, glass, emissive lamps and an Indian HSRP
   registration plate. Imported models were mirrored to RHD and rescaled to real dimensions.
 - **Serious manual drivetrain** — torque-curve engine with friction, idle governor, launch assist,
-  turbo lag, rev limiter, lugging/stalling, bump starts, rev-matched clutchless shifts, clutch
-  heat/fade/wear, over-rev damage.
+  turbo lag, rev limiter, realistic lugging and high-gear stalling, bump starts, rev-matched
+  clutchless shifts, clutch heat/fade/wear, over-rev damage. Driving slowly in 3rd/4th lugs the
+  engine and stalls it; gentle 15–25% throttle launches and reverse launches still work on all
+  eight cars.
 - **4-wheel chassis physics** — independent wheel speeds, combined-slip tyres, Ackermann steering,
   spring/damper/anti-roll suspension with body heave/roll/pitch, load transfer, per-wheel ABS,
-  handbrake, selectable 2H/4H/4L transfer case on the 4x4s, payload and A/C loads.
+  handbrake, selectable 2H/4H/4L transfer case on the 4x4s, payload and A/C loads. Bounded
+  swept collision (buildings, trees, boundary, traffic) slides along walls with impulse/torque
+  instead of sticking or teleporting.
 - **Living Indian open world** — procedural city with shop-houses, apartments, offices, parks,
   temple/mosque/church, hospital, school, police station, bus stand, mall, hotel and construction
   site; ring road, divided radial highways, toll plaza, petrol pumps, roundabouts, bridges,
@@ -29,11 +33,17 @@ Indian-market cars; all third-party assets are CC0 or CC BY 4.0 (see [CREDITS.md
 - **Weather and time** — live 24-minute day cycle plus Morning/Noon/Sunset/Night presets and six
   weather states (Clear, Cloudy, Light rain, Heavy monsoon, Fog, Thunderstorm) with wet roads,
   rain splashes, lightning, thunder and street/shop lighting at night.
+- **Crisp native-1080p rendering** — 1920×1080 fullscreen, native 1.0 3D scale, MSAA 4x + SMAA on
+  Ultra / MSAA 2x + SMAA on High and FSR 2.2 Quality (0.67x) + sharpening on Performance; TAA and
+  noisy SSR are off. ACES tonemapping, 2K VRAM-compressed world textures, a custom 5-octave sky
+  with multi-layer billowy clouds, restrained night/wet emissive and specular response, and a
+  final-screen post-process (adaptive sharpening, clarity, filmic grade, vignette) below the UI.
 - **Traffic, riders and crowds** — 192 vehicles on left-hand circuits with car-following, corner
-  slowing, traffic-signal phases at grid junctions, overtaking, player-yielding and collisions;
-  18 motorcycle riders; ~296 animated pedestrians near the player using 8 rigged skeletal citizens
-  and 7 static CC0 models with walking, jogging, talking, phone, queueing, shopping and vendor
-  behaviours.
+  slowing, traffic signals with queue stop margins at grid junctions, speed-gated overtaking,
+  bend-safe player yielding and bounded collisions; all 24 traffic motorcycles carry posed
+  riders (10 with pillions); ~296 animated pedestrians near the player using 8 rigged skeletal
+  citizens and 7 static CC0 models with walking, jogging, talking, phone, queueing, shopping and
+  vendor behaviours.
 - **Modern UI** — live 3D garage/menu background, vehicle cards with torque/power graphs, paint
   chips, controller monitor, 21 settings, 7 camera modes (chase, far chase, hood, cockpit, bumper,
   rear, cinematic), adjustable seat and cockpit FOV, and a modern HUD with tachometer, compass,
@@ -52,7 +62,7 @@ Indian-market cars; all third-party assets are CC0 or CC BY 4.0 (see [CREDITS.md
 | ![Monsoon](docs/gallery/monsoon_ring.jpg) **Heavy monsoon on the ring road** | ![Cockpit](docs/gallery/car_dune_220d_cockpit.jpg) **Right-hand-drive cockpit (Dune 2.2D)** |
 
 The full gallery is rendered directly from the running game by `tests/gallery.gd` into
-[`docs/gallery/`](docs/gallery) (1600×900 JPG). No AI-generated promotional images are used.
+[`docs/gallery/`](docs/gallery) (1920×1080 JPG, 32 shots). No AI-generated promotional images are used.
 
 ## The Fleet
 
@@ -128,8 +138,15 @@ Detail shots: [rear 3/4](docs/gallery/car_saffron_120_rear34.jpg),
 
 - Full-load torque curve per vehicle with closed-throttle friction `f0 + f1·rpm` and accessory load
   (A/C on/off, electrical).
-- Torque-based idle governor with derivative damping; limited authority so heavy loads stall it.
-- Launch assistance while the clutch slips; fades as the clutch locks.
+- Torque-based idle governor with derivative damping and gear-dependent authority: full in neutral,
+  ~0.85 in 1st and reverse, 0.25 in 2nd and **zero in 3rd+**, so high gears cannot idle themselves
+  along at low speed. Stall cutoff is 0.86×idle rpm for petrol and 0.82×idle for diesel in 2nd+,
+  deepening to 0.62×/0.58× in 1st/reverse; a 0.06 s stumble grace avoids single-tick flicker.
+- Launch assistance only while the clutch is genuinely slipping in start-off gears (1st, 2nd,
+  reverse — never 3rd+): active at low road speed (fades 4→12 m/s), proportional to throttle (full
+  authority at 20% pedal, zero at closed throttle), budget 0.55×peak torque over 1.3–2.8×idle,
+  0.45× in 2nd, and reverse gain scaled by gear ratio. This lets 15–25% gentle launches and reverse
+  launches work while keeping closed-throttle and high-gear stalling intact.
 - Turbocharger model: boost target from throttle and rpm, spool-up/down time constants, torque
   authority multiplier (so turbo diesels are weak below ~1400–1800 rpm and strong in the midrange).
 - Rev limiter with fuel cut and hysteresis; over-rev protection / damage timer.
@@ -166,19 +183,57 @@ Detail shots: [rear 3/4](docs/gallery/car_saffron_120_rear34.jpg),
   bypasses ABS and locks the rear wheels; brake bias front/rear.
 - FWD, RWD, selectable 4WD, open differentials (locked centre in 4H/4L), grade force from terrain,
   rolling resistance, aerodynamic drag, payload (0–100% of capacity) and A/C load.
-- Fuel consumption, odometer and trip meters; collision with buildings, trees, poles and traffic.
+- Fuel consumption, odometer and trip meters; world and traffic collision resolution:
+  - `CarSim._collide()` runs every physics tick: a 5-circle capsule with four settling passes,
+    rigid-body normal impulse (restitution 0.04), Coulomb friction (μ 0.35) and torque, so the
+    car slides along walls instead of sticking dead, and a 100 km/h wall hit stops with 0.000 m
+    penetration and ~0.03 rad max pitch. Building/tree/boundary overlap is resolved against the
+    world obstacle grids; traffic collisions use swept sub-sampling for relative motion above
+    0.22 m, bounded separation (≤ 0.075 m/call) and mass-based impulse plus angular impulse, with
+    the NPC stunned/braked on impact.
+- Suspension micro-relief from speed breakers and potholes also heaves the body by the mean of the
+  four wheel offsets, so wheels travel into their arches properly over breakers.
 
 ### Verified low-speed behaviour
 
-The drivetrain is tuned so each class behaves differently:
+The drivetrain is tuned so each class behaves differently (`tests/gears.gd`, `tests/lugging.gd`,
+`tests/drivetrain_test.gd`):
 
-- All 8 cars launch cleanly with a 35% throttle, 2 s clutch release; clutch dumps at idle stall.
-- Starting in 3rd stalls for every car.
-- Small petrols (Aro, Tarus, Vega, Breeze) stall in 3rd at 18 km/h closed throttle (after prolonged
-  lugging, ~21–24 s) and on a 6% grade in 3rd while lugging; diesels resist stalling in 3rd at
-  18 km/h; Dune 4x4 idles up a 4.5% grade in 1st at ~4.3 km/h.
-- Dune, Kalinga and Sahyadri survive 2nd-gear launches with 55% throttle; petrols require more care.
-- Bump starts work for all 8 cars (stalled, 2nd gear, 25 km/h, clutch released).
+- **Gentle launches succeed for all 8 cars**: 15%, 25% and 35% throttle with a 2 s clutch release
+  in 1st, and 15%, 25% and 35% in reverse (speed after 2 s follow-up, km/h):
+
+  | Car | 1st 15% | 1st 25% | 1st 35% | Rev 15% | Rev 25% | Rev 35% |
+  |---|---:|---:|---:|---:|---:|---:|
+  | Aro K10 | 5.1 | 8.7 | 13.6 | 5.2 | 7.8 | 11.9 |
+  | Tarus 1.2 | 5.1 | 6.0 | 10.3 | 4.8 | 5.6 | 7.7 |
+  | Vega 1.2 | 4.9 | 5.5 | 8.6 | 4.8 | 5.5 | 8.8 |
+  | Breeze 1.5 | 5.2 | 6.3 | 10.2 | 5.3 | 5.8 | 8.0 |
+  | Terra 1.5D | 7.0 | 8.8 | 13.4 | 7.2 | 7.7 | 11.4 |
+  | Dune 2.2D 4x4 | 8.5 | 15.6 | 18.5 | 8.5 | 16.0 | 18.7 |
+  | Kalinga 2.2D | 9.5 | 15.7 | 19.5 | 7.4 | 15.3 | 19.2 |
+  | Sahyadri 2.8D 4x4 | 7.0 | 16.7 | 19.8 | 7.0 | 16.7 | 19.6 |
+
+- Clutch dumps at idle stall; starting in 3rd stalls for every car.
+- **High gears lug and stall**: closed-throttle coast with the clutch locked on flat ground
+  (remainder of the table — 5th/6th columns are `–` where a car has no such gear):
+
+  | Car | 3rd @ 18 | 4th @ 30 | 4th @ 25 | 5th @ 40 | 6th @ 50 |
+  |---|---|---|---|---|---|
+  | Aro K10 | 3.7 s → 13.4 km/h | 10.0 s → 18.7 | 5.8 s → 18.7 | 15.9 s → 22.6 | – |
+  | Tarus 1.2 | 2.1 s → 15.9 | 8.4 s → 22.3 | 3.1 s → 22.3 | 14.5 s → 26.9 | – |
+  | Vega 1.2 | 1.9 s → 16.3 | 9.6 s → 21.6 | 4.0 s → 21.6 | 15.8 s → 26.2 | – |
+  | Breeze 1.5 | 2.5 s → 15.5 | 10.1 s → 20.5 | 5.0 s → 20.5 | 15.3 s → 26.1 | – |
+  | Terra 1.5D | 0.1 s → 17.9 | 4.8 s → 25.6 | 0.1 s → 24.9 | 9.5 s → 31.5 | 12.6 s → 38.7 |
+  | Dune 2.2D 4x4 | 3.4 s → 14.5 | 11.3 s → 19.3 | 6.2 s → 19.3 | 18.7 s → 22.1 | 23.7 s → 28.0 |
+  | Kalinga 2.2D | 3.9 s → 14.2 | 11.5 s → 19.8 | 6.1 s → 19.8 | 18.2 s → 24.4 | 24.0 s → 29.9 |
+  | Sahyadri 2.8D 4x4 | 2.2 s → 16.1 | 8.8 s → 23.1 | 2.5 s → 23.1 | 16.0 s → 27.5 | 22.8 s → 32.2 |
+
+  With a light 15% throttle, 3rd at 15 km/h still stalls; 3rd at 20 km/h and 4th at 25 km/h lose
+  speed and either lug heavily or stall depending on the car (Tarus, Breeze and Sahyadri stall;
+  Aro and Kalinga lug to ~15.4 and ~20.3 km/h), and 4th at 30 km/h sags to ~25–26 km/h.
+- On a 6% grade in 3rd at 18 km/h closed throttle every car stalls within 0.1–1.7 s while lugging
+  (lug = 1.00, shake up to 0.95); Dune 4x4 still idles up a 4.5% grade in 1st at 5.1 km/h.
+- Bump starts work for all 8 cars (stalled, 2nd gear, 25 km/h, clutch released → 726–830 rpm).
 - ABS limits wheel slip to ~0.12–0.17 in 90–0 km/h stops; wet stops are 9–11 m longer than dry.
 
 ## Controls
@@ -250,21 +305,44 @@ binding.
   scarecrows; gated communities; 3,600+ trees; a ghat spiral road with hairpins, kerb stones,
   boulders and a hilltop viewpoint.
 - **Weather/time (`scripts/atmosphere.gd`):** six weather states with smooth transitions, wet-road
-  shader with puddle ripples, rain streaks and splashes, lightning + thunder, fog, volumetric fog
-  (Ultra), AgX tonemap, SSAO/SSIL/SSR (Ultra), glow, TAA (Ultra/High) or FXAA (Performance), and
-  a custom sky shader with sun, moon, stars, Milky Way and layered clouds.
+  shader with puddle ripples and tuned wet film roughness/specular (no blown sheen), rain streaks
+  and splashes, lightning + thunder, fog, ACES tonemapping (white 6.0, exposure 0.90 day / 0.98
+  night), SSAO/SSIL/volumetric fog (Ultra), restrained glow (`glow_hdr_luminance_cap` 1.55 day →
+  0.95 night, bloom 0), and a precision-robust custom sky shader with sun, moon, round stars,
+  Milky Way and five-octave multi-layer billowy clouds. TAA and SSR are deliberately off on every
+  preset for crisp, noiseless 1080p.
+- **Final post-process & material polish (`scripts/post_fx.gd`, `shaders/post_fx.gdshader`):**
+  CanvasLayer 0 (below HUD/menu on layer 1, so UI stays pixel-sharp): 5-tap clamped sharpening,
+  wide clarity, ACES-friendly filmic grade and vignette, with per-preset strength (0.42/0.55/0.74
+  sharpen). At runtime it swaps world materials to the 2K Poly Haven maps, boosts normal depth
+  ×1.22, hot-swaps night windows/shopfronts to `shaders/gfx_window.gdshader` and retints shop
+  emissives so night lights read warm instead of clipping to white.
+- **DLSS:** Godot 4.8 exposes no DLSS/NGX API (only FSR 1.0/FSR 2.2, MetalFX, MSAA/SMAA/FXAA/TAA).
+  The supplied `ngx_dlss_demo_windows.zip` is NVIDIA's 2019 Donut/NVRHI C++ DLSS 2.0 sample, not a
+  Godot plugin, and is not integrated. Instead the game renders native 1920×1080 with MSAA+SMAA
+  and post-sharpening on Ultra/High, and FSR 2.2 Quality on Performance.
 
 ## Traffic, Riders and Pedestrians
 
 - **Traffic (`scripts/traffic.gd`):** 192 vehicles on six paired left-hand square circuits (80 m,
   160 m and 240 m extents): state transport buses, auto-rickshaws, motorcycles, hatchbacks, modern
   cars, classic sedans, compact SUVs and decorated trucks. Vehicles follow their leader with
-  speed-dependent gaps, slow for corners, stop for red signals at grid junctions, yield to the
-  player in their lane, use merged emissive head/tail lamps, can overtake
-  slower vehicles by pulling into an adjacent lane and are spliced into the correct order, and
-  collide/resolve with the player. AI runs at 60 Hz, collision checks at 120 Hz.
-- **Riders (`scripts/riders.gd`):** 18 helmeted/procedurally posed riders on cruiser motorcycles
-  follow three inner circuits on the kerb side with lean into bends.
+  speed-dependent gaps and per-move order repair, slow for corners, stop at grid-junction signals
+  at `6.0 + half_length + 1.2 m` from the junction (so queues stay clear of the box), clear amber
+  when stopping is not comfortable, yield to the player using a sampled lane-centre corridor up to
+  44 m ahead so bend-parked players are safe, overtake only with ≥1.8 m/s speed advantage, front
+  space and a clear passing lane (including oncoming/cross-route prediction), use merged emissive
+  head/tail lamps raycast onto the fitted body surface (dim red by day, bright with brake/night;
+  bike headlamp box omitted since the model has a chrome lamp), and resolve player collisions with
+  swept sub-sampling. Traffic wheels are round: `fleet_mesh()` pre-compresses the wheel-zone
+  Z scale so non-uniform body fits never stretch rims into ovals. AI runs at 60 Hz, collision
+  checks at 120 Hz. 120 s audit: 0 pair overlaps, minimum physical gap 0.85 m, ~1.0 ms/tick.
+- **Riders (`scripts/traffic_riders.gd`, `scripts/traffic.gd`):** every traffic motorcycle (24
+  total) is built with a posed rider using two-bone IK to the fitted saddle, grips and pegs; 10
+  also carry a pillion holding the rider's waist. Native PBR paint/chrome is kept. Spawn layout is
+  phased: nearest vehicle 15.3 m away, nearest same-lane vehicle ahead 23.5 m, no bus on top of
+  the player, 3 rider-carrying bikes visible near spawn (one two-up). `scripts/riders.gd` is an
+  optional free-loop rider layer, disabled by default so near-miss bikes are not duplicated.
 - **Pedestrians (`scripts/pedestrians.gd`, `scripts/citizens_*.gd`):** 1,890 actors across 144
   frontages. 8 rigged CC BY 4.0 citizen models (baked to one skinned surface each, 1024px atlas,
   per-instance garment tints, walk/run/idle clips and procedural phone/talk/browse/vendor/stretch
@@ -275,60 +353,68 @@ binding.
 
 ## Graphics presets
 
-| Preset | AA | SSAO | SSIL / SSR / volumetric fog | Sun shadow | Shadow atlas | Mesh LOD threshold | Rain particles |
-|---|---|---|---|---|---|---|---|
-| Ultra | TAA | On | On (SSR only while wet) | 2 splits, 105 m | 4096 | 1.6 | 7000 |
-| High | TAA | On | Off | 1 split, 70 m | 2048 | 2.6 | 5000 |
-| Performance | FXAA | Off | Off | 1 split, 45 m, moon shadows off | 1024 | 4.2 | 3200 |
+The project renders at native **1920×1080 fullscreen** (`window/size/mode=3`, viewport 1920×1080,
+stretch disabled, `scaling_3d/scale=1.0`, anisotropy 16×, debanding on; windowed F11 override
+1536×864 for 125% Windows scaling). TAA and SSR are off on all presets.
 
-The HUD redraws at 30 Hz, traffic lamps are merged into two meshes per vehicle, wheel/steering
-meshes skip shadow passes, and all path/ground geometry is MultiMesh- or chunk-batched.
+| Preset | 3D resolution & AA | SSAO / SSIL / volumetric fog | Sun shadow | Shadow atlas | Mesh LOD threshold | Post FX sharpening | Rain particles |
+|---|---|---|---|---|---|---|---|
+| Ultra | Native 1.0, MSAA 4x + SMAA | On / On / On | 4 splits, 180 m | 4096 | 0.65 | 0.42 | 7000 |
+| High | Native 1.0, MSAA 2x + SMAA | On / Off / Off | 2 splits, 130 m | 2048 | 1.0 | 0.55 | 5000 |
+| Performance | FSR 2.2 Quality (0.67×) + post sharpen | On / Off / Off | 1 split, 88 m, moon shadows off | 1024 | 1.45 | 0.74 | 3200 |
+
+World textures are swapped at runtime to 2K Poly Haven maps (VRAM-compressed with mipmaps), and
+the final-screen pass adds 5-tap clamped sharpening + clarity + filmic grade + vignette on
+CanvasLayer 0 beneath the HUD/menu. The HUD redraws at 30 Hz, traffic lamps are merged into two
+meshes per vehicle, wheel/steering meshes skip shadow passes, power-line strips are widened to
+stay resolved at 1080p without TAA, and all path/ground geometry is MultiMesh- or chunk-batched.
 
 ## Performance Benchmarks
 
 Measured on **NVIDIA GeForce RTX 4060 Laptop GPU**, Godot 4.8 stable, Vulkan Forward+, fullscreen
 1920×1080, VSync disabled, preset car Aro K10, scripted drive along the main city street with live
 traffic, riders and pedestrians. 90 warm-up frames discarded, 540 frames measured
-(`tests/benchmark.gd -- <preset 0|1|2> <day|night|rain|monsoon|fog>`). Single local runs; laptop
-power settings and background processes affect results.
+(`tests/benchmark.gd -- <preset 0|1|2> <day|night|rain|monsoon|fog>`). Single local runs on the
+final revamp tree (with post-FX, MSAA/SMAA, 2K textures and 4-split shadows); laptop power
+settings and background processes affect results.
 
 | Run | Mean FPS | 1% low FPS | Median ms | p95 ms | p99 ms | Draw calls | Primitives | VRAM MB |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| **Baseline (old build, simple world)** | 144.0* | — | 6.92 | 8.64 | — | 654 | 5.19 M | — |
-| Ultra · day | 91.3 | 57.9 | 10.91 | 13.26 | 15.44 | 1007 | 3.14 M | 2118 |
-| High · day | 102.4 | 68.6 | 9.68 | 12.01 | 13.47 | 865 | 2.45 M | 2082 |
-| Performance · day | 101.7 | 63.5 | 9.67 | 12.18 | 14.05 | 847 | 2.26 M | 1938 |
-| Ultra · night | 92.5 | 56.3 | 10.88 | 12.56 | 14.47 | 929 | 2.85 M | 2119 |
-| Ultra · light rain | 83.9 | 59.2 | 11.94 | 14.26 | 15.40 | 1014 | 3.12 M | 2149 |
-| Ultra · heavy monsoon | 99.3 | 66.0 | 9.93 | 12.38 | 13.88 | 691 | 1.57 M | 2148 |
-| Ultra · fog | 90.1 | 58.6 | 11.17 | 12.98 | 15.56 | 1009 | 3.14 M | 2150 |
+| Ultra · day | 90.0 | 62.2 | 11.47 | 13.70 | 14.62 | 1243 | 5.25 M | 2222 |
+| Ultra · night | 92.5 | 64.4 | 11.11 | 13.16 | 13.75 | 900 | 3.17 M | 2222 |
+| Ultra · light rain | 84.9 | 59.7 | 11.94 | 14.79 | 15.46 | 1246 | 5.22 M | 2222 |
+| Ultra · heavy monsoon | 99.4 | 61.4 | 10.19 | 12.35 | 13.02 | 687 | 1.85 M | 2222 |
+| Ultra · fog | 85.8 | 60.8 | 12.01 | 14.49 | 15.12 | 1244 | 5.21 M | 2222 |
+| High · day | 99.7 | 64.2 | 10.16 | 12.31 | 14.15 | 1026 | 3.74 M | 2059 |
+| High · night | 99.4 | 67.5 | 10.27 | 12.27 | 13.10 | 863 | 2.89 M | 2059 |
+| Performance · day | 101.1 | 78.7 | 10.09 | 12.11 | 12.46 | 1037 | 2.98 M | 2047 |
+| Performance · night | 97.3 | 75.6 | 10.39 | 12.67 | 13.09 | 841 | 1.76 M | 2047 |
 
-Run-to-run variation across repeated Ultra/day runs was ~91–99 mean FPS (GPU clock/background
-load). Values above are the final recorded sweep on the frozen tree. VRAM is the engine's video
-memory monitor (includes the 4096 shadow atlas, textures, buffers), not total system usage.
+These are measured with the real shipping presets (post-FX active, TAA/SSR off). MSAA 4x + SMAA
+and 4-split 4096 shadows add draws/primitives over the pre-revamp sweep (1007 draws / 3.14 M on
+Ultra day) yet Ultra day mean stayed at 90.0 FPS with **better** 1% lows (62.2 vs 57.9 FPS) and
+Performance 1% lows rose to 78.7 FPS (was 63.5). Run-to-run variation is ~5–10%. VRAM is the
+engine's video memory monitor (includes shadow atlas, texture memory and buffers), not total
+system usage.
 
-\* Old baseline benchmark used a 120-frame measurement on a much simpler world (flat grid, no
-pedestrians, old low-detail car); it is not directly comparable, but is included for reference.
-The overhauled build is **draw-call/CPU-bound**: all three presets land around 90–102 FPS because
-main-thread script cost (~2–3 ms physics, ~1.2 ms main process, 30 Hz HUD) plus per-draw engine
-overhead dominate once draw calls fall below ~1000. The 1% lows (~56–69 FPS) reflect scene and
-garbage-collection spikes. Honest result: Ultra/High targets (75–100+ FPS) are met; the
-Performance target of 120+ FPS was **not** reached (~102 mean), although the 60+ FPS floor is met
-comfortably across day, night and weather scenarios (worst mean: light rain at 83.9 FPS).
+Honest result: all Ultra scenarios run at 85–99 FPS mean with 60+ FPS 1% lows; High is ~100 FPS;
+Performance is ~101 FPS mean (FSR 2.2 Quality at 0.67× internal resolution with sharpening), still
+short of a 120 FPS target because the main thread/script and per-draw cost floor is ~10 ms on this
+laptop. The 60+ FPS floor is met across day, night, rain, monsoon and fog on Ultra.
 
-Notable optimization steps that took Ultra from 65.6 → ~91–99 FPS and draws from 1641 → ~1007:
-merged traffic lamp meshes (2 instead of 8 draws/vehicle), removed unused premium traffic GLB
-scenes, reduced shadow splits/distances/atlas for High/Performance, disabled wheel/steering shadow
-passes, cached HUD styleboxes, batched minimap multiline drawing and cut HUD redraws to 30 Hz,
-cached trail route lengths, reduced traffic signal check from 49 to 4 candidate junctions, and
-removed the old procedural car mesh generation. World build time is ~8.5–9.5 s at startup.
+Optimization steps carried in this build: merged traffic lamp meshes (2 draws/vehicle), removed
+unused premium traffic GLB scenes, shadow-split/atlas scaling per preset, disabled wheel/steering
+shadow passes, cached HUD styleboxes, batched minimap drawing and 30 Hz HUD redraws, cached trail
+route lengths, 4-candidate traffic signal checks, removed old procedural car mesh generation, and
+vehicle wheel-zone pre-compression instead of stretched wheel meshes. World build time is ~8.5–9.5 s
+at startup.
 
 ## System requirements
 
 - Windows 10/11 (tested on Windows, Vulkan), Linux/macOS should work with Godot 4.8.
-- GPU: Vulkan-capable; RTX 4060 Laptop or similar for 1080p Ultra at ~100 FPS. Slower GPUs can use
-  High/Performance or a lower window resolution.
-- 8 GB RAM recommended, ~3 GB VRAM at Ultra, ~600 MB disk for project + imported cache.
+- GPU: Vulkan-capable; RTX 4060 Laptop or similar for native 1080p Ultra at ~85–99 FPS. Slower
+  GPUs can use High/Performance (FSR 2.2) or press F11 to play windowed.
+- 8 GB RAM recommended, ~2.2 GB VRAM at Ultra, ~700 MB disk for project + imported cache.
 - Xbox-compatible controller recommended; keyboard fully supported.
 
 ## Installation & running
@@ -359,28 +445,30 @@ godot --headless --fixed-fps 60 --path . -s tests/input_test.gd
 
 # Benchmarks and documentation gallery (need a render window / GPU)
 godot --path . --fullscreen --resolution 1920x1080 -s tests/benchmark.gd -- 0 day
-godot --path . --resolution 1600x900 -s tests/gallery.gd
+godot --path . --resolution 1920x1080 -s tests/gallery.gd
 ```
 
 | Test | What it verifies | Result |
 |---|---|---|
-| `gears.gd` | Gentle launches, gearing, speed/RPM formula, tractive force, 21 km/h uphill load, idle crawl | Pass |
-| `lugging.gd` | 3rd-gear low-RPM stalling per fuel type, 6% grade lugging, clutch-disengaged safety, bump starts | Pass |
-| `drivetrain_test.gd` | Idle stability, A/C idle load, launches, clutch dump, 3rd/2nd starts, engine braking, limiter, clutchless rev-match, reverse, money shift over-rev, clutch heat/fade, restart, 4WD modes, payload effect | Pass |
+| `gears.gd` | Gentle launches, high-gear stalls, gearing, speed/RPM formula, tractive force, 21 km/h uphill load, idle crawl | Pass |
+| `lugging.gd` | Closed-throttle stall table for 3rd–6th, low-RPM stalling per fuel type, 6% grade lugging, clutch-disengaged safety, bump starts | Pass |
+| `drivetrain_test.gd` | Idle stability, A/C idle load, 15%/25%/35% 1st and reverse launches for all 8 cars, clutch dump, 3rd/2nd starts, engine braking, limiter, clutchless rev-match, money shift over-rev, clutch heat/fade, restart, 4WD modes, payload effect | Pass |
 | `fleet_test.gd` | All 8 GLBs loaded, RHD steering position, 4 wheel assemblies, steering/spin animation, paint/glass/lamp materials, spotlights, cockpit/hood/rear anchors, Ackermann | Pass |
-| `sim_test.gd` | End-to-end CarSim scenarios + 0–60/0–100/top-speed metrics, reverse, bump start, 4WD | Pass |
+| `sim_test.gd` | End-to-end CarSim scenarios + 0–60/0–100/top-speed metrics (11.4–14.4 s to 100 km/h, 139–175 km/h), reverse, bump start, 4WD | Pass |
 | `handling.gd` | Real-map high-gear braking stalls, ABS stop distances dry/wet, slip, load transfer, cornering roll, suspension bumps, map micro-height | Pass |
-| `traffic_test.gd` | World build, pedestrian culling/movement/pause/variety, 192-vehicle spacing over 60 s, road placement, collisions | Pass |
-| `input_test.gd` | Real `main.tscn` keyboard flow: menu → DRIVE → start → clutch → first → drive (38.5 km/h) | Pass |
-| `gallery.gd` | Renders 32 documentation screenshots from the running game | Pass |
+| `traffic_test.gd` | World build, 24 motorcycles all with riders (10 pillions), spawn clearance, 192-vehicle spacing/overlaps over 60 s, signal queue margins, overtaking, player/vehicle separation with mass impulse + NPC stun, building/tree/boundary collision, bend-parked yield | Pass |
+| `input_test.gd` | Real `main.tscn` keyboard flow: menu → DRIVE → start → clutch → first → drive (~35 km/h) | Pass |
+| `gallery.gd` | Renders 32 documentation screenshots from the running game at 1920×1080 | Pass |
 | `benchmark.gd` | Fixed-path live-traffic performance metrics (table above) | Measured |
 
 `tests/gears.gd`, `lugging.gd`, `drivetrain_test.gd`, `fleet_test.gd`, `handling.gd`, `sim_test.gd`,
 `traffic_test.gd`, `input_test.gd` are tracked; `.work/` holds temporary development probes.
 
-**Fresh-checkout verification:** a fresh `git clone` of this repository was imported headlessly
-(`--import`, exit 0) and passed `gears.gd`, `fleet_test.gd`, `handling.gd`, `traffic_test.gd` and
-`input_test.gd` without relying on any local untracked files or existing `.godot` cache.
+**Fresh-checkout verification (revamp pass 3):** a fresh `git clone` of this repository was
+imported headlessly (`--import`, exit 0) and passed all eight headless tests — `gears.gd`,
+`lugging.gd`, `drivetrain_test.gd`, `fleet_test.gd`, `sim_test.gd`, `handling.gd`,
+`traffic_test.gd` and `input_test.gd` — without relying on local untracked files or an existing
+`.godot` cache.
 
 ## Project architecture
 
@@ -394,24 +482,28 @@ scripts/
   vehicle_visual.gd    GLB rig: wheels, steering wheel, body motion, lights, paint, anchors, smoke
   input_mgr.gd         controller + keyboard polling, rising-edge actions
   traffic.gd           192-vehicle circuits, signals, car-following, overtaking, collisions, lamps
-  riders.gd            motorcycle riders on inner circuits
+  traffic_riders.gd    shared motorcycle + IK rider/pillion builder used by traffic and riders
+  riders.gd            optional free-loop rider layer (disabled by default)
   pedestrians.gd       crowds per frontage (rigged citizens + Mint static models)
   citizens_lib.gd / citizens_anim.gd / citizens_props.gd   citizen assets, clips, chai cart
   world.gd             world API: roads, terrain height, surface/grip, bumps, collisions, lamps
   world_city.gd / world_landmarks.gd / world_country.gd / world_chunks.gd / world_assets.gd
   streets.gd / greenery.gd   street furniture, signs, trees, grass, foliage batches
   atmosphere.gd        time, weather, rain, lightning/thunder, environment, quality presets
+  post_fx.gd           final-screen sharpen/clarity/grade/vignette + 2K/gfx_window material polish
   engine_audio.gd      synthesized per-engine voices + foley
   ambience_audio.gd    procedural city/country/rain ambience
   haptics.gd           controller vibration from physics state
   hud.gd               driving cluster HUD
   menu.gd              garage/menu overlay
-shaders/               sky, asphalt, terrain, building, window, water, foliage, rain, citizens, walk
+shaders/               sky, asphalt, terrain, building, windows (env_window, gfx_window), water,
+                       foliage, rain, citizens, walk, post_fx
 assets/
   vehicles/            8 playable RHD GLBs + manifest
   traffic_vehicles/    extra CC BY traffic GLBs (available; not spawned)
   plates/              20 Indian plate PNGs
-  people/, world/      packed citizens, textures, props, trees, signage atlases
+  people/, world/      packed citizens, 1K textures, props, trees, signage atlases
+  world/tex2k/         36 Poly Haven CC0 2K maps (VRAM-compressed + mipmaps) for runtime polish
 docs/                  vehicle_specs_research.md, gallery/
 tests/                 test scripts, benchmark, gallery
 tools/                 prepare_vehicles.py, bake_citizens.gd, gen_signs.py, gen_foliage.py, world_merge.py, world_opt.mjs
@@ -424,8 +516,10 @@ Full attributions are in [CREDITS.md](CREDITS.md). Summary:
 
 - **Vinish.Dev (CC BY 4.0):** 8 playable vehicle models, 7 extra traffic vehicles, street props,
   trees and 8 rigged citizen models — modified for RHD, plates, decimation, atlasing and tinting.
-- **Poly Haven (CC0):** PBR textures (asphalt, grass, mud, rock, plaster, concrete, roof tiles,
-  corrugated iron, pavers) and the jacaranda tree model.
+- **Poly Haven (CC0):** PBR textures at 1K (`assets/world/tex/`) and 2K runtime replacements
+  (`assets/world/tex2k/`: 12 materials × diffuse/normal/ARM, 36 maps — asphalt, grass, mud, rock,
+  plaster, concrete, roof tiles, corrugated iron, pavers, brick, laterite soil) and the jacaranda
+  tree model.
 - **Mint (CC0):** pre-existing city/traffic GLBs and static people models.
 - **Generated in-project:** signboards/road boards/hoardings/foliage atlases, Indian registration
   plates, procedural geometry, all audio.
@@ -438,26 +532,51 @@ No engine executables, caches or temporary downloads are tracked in Git (the loc
 
 - **Vehicle shells:** 5 unique CC BY body meshes are restyled/rescaled into 8 vehicles (see Fleet
   note); interiors are shared within a base body. No licensed real-brand replicas.
-- **Cockpit:** no animated gear lever/pedals; dashboard dials/screens in the 3D model are static
-  artwork (live values are on the HUD). No live/functional rear-view or side mirrors (model mirrors
-  are static). No animated wipers or windscreen rain droplets; wipers are modelled but static.
+- **Cockpit:** the 3D model's instrument dials are static artwork and sit slightly left of the
+  steering wheel in some shared shells, so the live HUD cluster remains the primary gauge (both are
+  visible in cockpit view; no animated gear lever/pedals). No live/functional rear-view or side
+  mirrors (model mirrors are static). No animated wipers or windscreen rain droplets; wipers are
+  modelled but static.
 - **Physics:** open differentials only (locked centre in 4H/4L), no tyre thermal/wear model or
   hydroplaning, simplified off-road traction; engine torque curves are partly engineering estimates.
 - **Traffic:** follows fixed left-hand circuits rather than a full arbitrary junction router;
   signals work at grid intersections on those circuits; no U-turns from arbitrary roads, and
-  overtaking uses an adjacent lane within the same circuit. Riders are visual only (no collision).
-  The 7 extra `assets/traffic_vehicles` GLBs are available but not currently spawned.
+  overtaking uses an adjacent lane within the same circuit. Traffic riders/pillions are visual only
+  (no collision). One transient turning/overtaking vehicle can clip a junction corner by <0.5 m
+  without blocking it. The 7 extra `assets/traffic_vehicles` GLBs are available but not spawned.
 - **Pedestrians:** pavement/standing crowds only — no street crossing, collision avoidance with the
   player or vehicle interaction; animations are procedurally blended clips.
 - **World:** built at startup (~9 s) with chunk/LOD visibility culling rather than background
-  thread streaming; some building kits repeat; distant horizon clouds remain stylized.
-- **Performance:** 120+ FPS at 1080p Performance was not reached (~100 FPS mean); see benchmark notes.
+  thread streaming; some building kits repeat; close-up tree leaf cards can read as sparse shards
+  under a canopy; some median/pillar colliders intentionally intrude ~0.4–0.6 m at road edges;
+  distant horizon clouds remain stylized.
+- **Graphics:** DLSS/NGX is not available in Godot 4.8 and is not integrated; TAA and SSR are off
+  by design for crisp native 1080p. Performance mode's FSR 2.2 0.67× upscale is softer than native
+  Ultra/High on fine text/foliage. Some 1K `assets/world/tex/` sources still lack mipmaps, though
+  the shipping post-FX swaps the world onto 2K mipmapped maps at runtime.
+- **Performance:** 120+ FPS at 1080p Performance was not reached (~101 FPS mean); see benchmark notes.
 - **Audio:** fully synthesized, not recorded samples; vehicle sounds are stylized by cylinder count
   and fuel type rather than per-model recordings.
 
 ## Changelog
 
-- **2026-12-17 — Overhaul 2 (this branch):** replaced the 8-car fleet with detailed RHD Indian
+- **2026-12-18 — Revamp pass 3 (this branch):**
+  - Physics: realistic high-gear lugging/stalling cutoffs and zero governor authority in 3rd+;
+    restored 15–25% throttle 1st/reverse launches for all 8 cars; added launch and reverse test
+    coverage; collision resolution now actually runs every tick (5-circle capsule, impulse/friction,
+    wall slide, swept traffic separation) with building/tree/boundary and bend-yield regressions.
+  - Graphics: native 1920×1080 fullscreen, MSAA 4x/2x + SMAA (no TAA), ACES tonemapping, 2K
+    VRAM-compressed world textures with mipmaps, rewritten sky with multi-layer clouds and
+    precision-robust hashing, restrained glow/night windows/shopfronts, tuned wet sheen (SSR off),
+    new final-screen post-FX (adaptive sharpen, clarity, grade, vignette) and `gfx_window` shader.
+  - Traffic & riders: all 24 motorcycles carry IK riders (10 pillions), phased spawn clearance,
+    signal queue stop margins, bend-safe yielding, speed-gated overtaking, round wheels on fitted
+    meshes, corrected traffic lamps; free-loop `riders.gd` disabled by default.
+  - World/QA: village spur asphalt no longer covered by mud lanes, speed-breaker body heave,
+    power-line aliasing mitigated, parked bicycles moved onto the footpath, terrain puddles toned
+    down, gallery studio moved to an unobstructed mid-block, all 32 gallery shots re-rendered at
+    1920×1080, benchmarks re-measured, README/CREDITS updated (DLSS not available in Godot 4.8).
+- **2026-12-17 — Overhaul 2:** replaced the 8-car fleet with detailed RHD Indian
   vehicle models and interiors; rebuilt drivetrain/chassis physics; new Indian open world,
   weather and lighting; intelligent traffic features, riders and rigged crowds; new garage menu,
   HUD, cameras, audio and ambience; optimization pass; new regression suite, benchmarks and gallery.

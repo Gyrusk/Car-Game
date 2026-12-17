@@ -948,9 +948,9 @@ func _village() -> void:
 		var rr := 11.0
 		while rr < 112.0:
 			var p := C + dir * rr
-			if absf(p.x) > 18.0 or p.y < 0.0:
-				pass
-			ch.obox("wall", Vector3(p.x, w.height(p.x, p.y) + 0.06, p.y), Vector3(4.3, 0.14, 7.2), atan2(dir.x, dir.y), lane_col, lane_col * 1.1)
+			# Leave the asphalt village spur clear: mud lanes only on unpaved ground.
+			if w.road_dist(p.x, p.y) > 2.0:
+				ch.obox("wall", Vector3(p.x, w.height(p.x, p.y) + 0.06, p.y), Vector3(4.3, 0.14, 7.2), atan2(dir.x, dir.y), lane_col, lane_col * 1.1)
 			rr += 6.0
 	var ra := 0.0
 	while ra < TAU:

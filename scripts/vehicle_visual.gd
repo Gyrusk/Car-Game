@@ -590,9 +590,11 @@ func sync(c: CarSim, delta: float) -> void:
 		var up := fwd.cross(left).normalized()
 		left = up.cross(fwd).normalized()
 		tilt_root.basis = Basis(left, up, fwd)
-	# body motion
+	# body motion: heave with the average road micro-relief so speed breakers lift the
+	# whole body with the wheels instead of pushing wheels up into the arches.
 	if body_pivot:
-		body_pivot.position = Vector3(0.0, c.z_s, 0.0)
+		var mean_micro: float = (c.wheel_offset[0] + c.wheel_offset[1] + c.wheel_offset[2] + c.wheel_offset[3]) * 0.25
+		body_pivot.position = Vector3(0.0, c.z_s + mean_micro, 0.0)
 		body_pivot.rotation = Vector3(c.pitch, 0.0, c.roll)
 	# wheels
 	for i in 4:

@@ -397,6 +397,8 @@ func physics_step(delta: float) -> void:
 	var raw_ax := (u - u0) / delta
 	ax = lerpf(ax, raw_ax, 0.25)
 	ay = lerpf(ay, u * r, 0.25)
+	# world collision (buildings, trees, props, map bounds) after chassis integration
+	_collide()
 	# legacy single-axle diagnostics
 	alpha_f = alpha_w[FL]
 	alpha_r = alpha_w[RL]
@@ -727,43 +729,79 @@ func _fric(val: float, dv: float) -> float:
 	return val - signf(val) * dv
 
 
+## Player car vs static world (buildings, trees, props, hoardings, map bounds).
+## The chassis is covered by 5 overlapping circles along its centreline
+## (radius = half width), each resolved with a rigid-body normal impulse,
+## Coulomb friction and bounded restitution, so the car stops cleanly head-on
+## and slides along walls instead of sticking. Position corrections are applied
+## and re-queried over a few passes to settle corners.
 func _collide() -> void:
-	var sy := sin(yaw)
-	var cy := cos(yaw)
-	var f2 := Vector2(sy, cy)
+	if world == null:
+		return
 	var wd: float = spec["width"]
 	var ln: float = spec["length"]
-	var half := ln * 0.5 - wd * 0.5
 	var rad := wd * 0.5
-	var pos := Vector2(px, pz)
-	var vw := Vector2(u * sy + v * cy, u * cy - v * sy)
+	var half := maxf(0.0, ln * 0.5 - rad)
+	var step := half * 0.5
+	var inv_m := 1.0 / maxf(mass, 1.0)
+	var inv_iz := 1.0 / maxf(iz, 1.0)
 	var hit := 0.0
-	for k in [-1.0, 0.0, 1.0]:
-		var c: Vector2 = pos + f2 * half * k
-		var res: Vector3 = world.collide_circle(c, rad)
-		if res.z <= 0.0:
-			continue
-		var nrm := Vector2(res.x, res.y)
-		pos += nrm * res.z
-		var o: Vector2 = c - pos
+	var hit_point := hit_pos
+	var pos := Vector2(px, pz)
+	for iter in 4:
+		var sy := sin(yaw)
+		var cy := cos(yaw)
+		var fwd := Vector2(sy, cy)
+		var best_depth := 0.0
+		var best_n := Vector2.ZERO
+		var best_off := 0.0
+		for i in 5:
+			var off: float = -half + step * i
+			var c: Vector2 = pos + fwd * off
+			var res: Vector3 = world.collide_circle(c, rad)
+			if res.z > best_depth:
+				best_depth = res.z
+				best_n = Vector2(res.x, res.y)
+				best_off = off
+		if best_depth <= 0.0005:
+			break
+		var n := best_n
+		if n.length_squared() < 1e-8:
+			n = -fwd
+		pos += n * best_depth
+		# contact lever from the centre of mass (on the displaced circle boundary)
+		var o := fwd * best_off - n * rad
+		var vw := Vector2(u * sy + v * cy, u * cy - v * sy)
 		var vp := vw + Vector2(r * o.y, -r * o.x)
-		var vn := vp.dot(nrm)
+		var vn := vp.dot(n)
 		if vn < 0.0:
-			var jm := -1.15 * vn
-			vw += nrm * jm
-			r += (o.y * nrm.x - o.x * nrm.y) * jm * mass / iz * 0.5
-			var t := Vector2(-nrm.y, nrm.x)
-			vw -= t * vw.dot(t) * 0.15
-			if -vn > hit:
-				hit = -vn
-				var cp: Vector2 = c - nrm * rad
-				hit_pos = Vector3(cp.x, world.height(cp.x, cp.y) + 0.5, cp.y)
-	if pos != Vector2(px, pz):
-		px = pos.x
-		pz = pos.y
-		u = vw.x * sy + vw.y * cy
-		v = vw.x * cy - vw.y * sy
+			var closing := -vn
+			if closing > hit:
+				hit = closing
+				var cp: Vector2 = pos + fwd * best_off - n * rad
+				hit_point = Vector3(cp.x, world.height(cp.x, cp.y) + 0.5, cp.y)
+			var oc := o.y * n.x - o.x * n.y
+			var kn := inv_m + oc * oc * inv_iz * 0.65
+			var jn := (1.0 + 0.04) * closing / maxf(kn, 1e-6)
+			vw += n * (jn * inv_m)
+			r += oc * jn * inv_iz * 0.65
+			# Coulomb friction along the wall (slides instead of sticking)
+			var t := Vector2(-n.y, n.x)
+			var vp2 := vw + Vector2(r * o.y, -r * o.x)
+			var vt := vp2.dot(t)
+			if absf(vt) > 0.0005:
+				var oct := o.y * t.x - o.x * t.y
+				var kt := inv_m + oct * oct * inv_iz * 0.65
+				var jt := clampf(-vt / maxf(kt, 1e-6), -0.35 * jn, 0.35 * jn)
+				vw += t * (jt * inv_m)
+				r += oct * jt * inv_iz * 0.65
+			u = vw.x * sy + vw.y * cy
+			v = vw.x * cy - vw.y * sy
+	px = pos.x
+	pz = pos.y
+	if hit > 0.0:
 		impact = maxf(impact, hit)
+		hit_pos = hit_point
 
 
 func _apply_transform() -> void:

@@ -236,7 +236,7 @@ func _frontage_furniture(frame: Transform3D, yaw: float, park: bool, bi: int, bj
 				for wconnect in 4:
 					var a: Vector3 = frame * prev[wconnect]
 					var b: Vector3 = frame * anchors[wconnect]
-					_wire(a, b, 0.55 + wconnect * 0.08, _c("17181a"))
+					_wire(a, b, 0.55 + wconnect * 0.08, _c("26272a"))
 			prev = anchors
 			pz += 14.0
 	# --- trees in pits ---
@@ -274,9 +274,10 @@ func _frontage_furniture(frame: Transform3D, yaw: float, park: bool, bi: int, bj
 		var bz2 := rng.randf_range(-26.0, 26.0)
 		var cnt := rng.randi_range(2, 4)
 		for k in cnt:
-			var p := Vector3(5.55, 0.12, bz2 + k * 0.75)
+			var p := Vector3(7.0, 0.2, bz2 + k * 0.75)
 			_add_prop("bicycle", frame * Transform3D(Basis(Vector3.UP, yaw + 0.35 + rng.randf_range(-0.15, 0.15)), p))
-		_add_rect(frame, Vector3(5.55, 0.0, bz2 + 0.8), 1.1, 1.5 + cnt * 0.4)
+		# keep the parked bicycles (and their collider) on the pavement, clear of the carriageway
+		_add_rect(frame, Vector3(7.0, 0.0, bz2 + 0.8), 0.56, 1.5 + cnt * 0.4)
 	# --- litter bins, hydrants, bollards ---
 	if not park and rng.randf() < 0.3:
 		_add_prop("litter_bin", frame * Transform3D(Basis(Vector3.UP, yaw + rng.randf() * TAU), Vector3(6.75, 0.2, rng.randf_range(-24.0, 24.0))))
@@ -357,7 +358,9 @@ func _wire_seg(a: Vector3, b: Vector3, col: Color) -> void:
 		return
 	dir /= length
 	var mid := (a + b) * 0.5
-	var w := 0.028
+	# 9 cm ribbons: thin enough to read as cables, wide enough to stay resolved
+	# (no sub-pixel dot aliasing) at 1080p without TAA.
+	var w := 0.046
 	var n := Vector3(-dir.z, 0.0, dir.x).normalized()
 	# vertical ribbon, both faces
 	_dch.quad("paint", a + Vector3(0, w, 0), b + Vector3(0, w, 0), b - Vector3(0, w, 0), a - Vector3(0, w, 0), col, n)

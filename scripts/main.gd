@@ -9,7 +9,6 @@ const HUD_NAMES := ["Full HUD", "Minimal HUD", "HUD hidden"]
 
 var world: GameWorld
 var traffic := preload("res://scripts/traffic.gd").new()
-var riders: Node3D
 var car: CarSim
 var inp: InputMgr
 var audio: EngineAudio
@@ -19,6 +18,7 @@ var cam: Camera3D
 var hud: Hud
 var menu: GameMenu
 var atmo: Atmosphere
+var post_fx: CanvasLayer
 var fx: Effects
 var _was_night := false
 var cars: Array = CarData.all()
@@ -48,26 +48,13 @@ func _ready() -> void:
 	world = GameWorld.new()
 	add_child(world)
 	world.build()
+	# Screen-space sharpening / filmic grade / vignette (layer 0, below HUD & menu) and
+	# runtime material polish (2K textures, balanced night emissives).
+	post_fx = preload("res://scripts/post_fx.gd").new()
+	add_child(post_fx)
+	post_fx.setup(self)
 	add_child(traffic)
 	traffic.build()
-	# Motorcycle riders filtering along the kerb-side of the inner city circuits.
-	riders = preload("res://scripts/riders.gd").new()
-	add_child(riders)
-	var seen_routes := {}
-	var rider_loops := 0
-	for npc in traffic.fleet:
-		if seen_routes.has(npc.route):
-			continue
-		seen_routes[npc.route] = true
-		var loop_pts := PackedVector2Array()
-		var rlen: float = npc.route.get_baked_length()
-		var steps: int = maxi(24, int(rlen / 7.0))
-		for k in steps:
-			loop_pts.append(npc.route.sample_baked(float(k) / float(steps) * rlen))
-		riders.setup(loop_pts, true, 6, 20261 + rider_loops, -1.9, Vector2(6.8, 9.6), 0.14)
-		rider_loops += 1
-		if rider_loops >= 3:
-			break
 	fx = Effects.new()
 	add_child(fx)
 	fx.build(world)
@@ -245,8 +232,6 @@ func _process(delta: float) -> void:
 	else:
 		_gameplay_buttons()
 	world.pedestrians.advance(0.0 if menu_open else delta, car.position)
-	if riders != null and riders.has_method("advance"):
-		riders.advance(0.0 if menu_open else delta, car.position)
 	_update_camera(delta)
 	atmo.update(delta, car.global_position, cam.global_position)
 	world.set_wet(atmo.wet)
