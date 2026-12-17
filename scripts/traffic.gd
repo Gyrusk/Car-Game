@@ -6,6 +6,9 @@ extends Node3D
 class Vehicle:
 	var route: Curve2D
 	var ahead: int
+	var behind: int
+	var overtaking := false
+	var pass_ahead_idx := -1
 	var model: Node3D
 	var distance := 0.0
 	var speed := 0.0
@@ -25,11 +28,12 @@ class Vehicle:
 	var length := 1.0
 
 	func update_pose(dt: float) -> void:
-		length = route.get_baked_length()
 		distance = fposmod(distance, length)
 		base_pos = route.sample_baked(distance)
-		heading = (route.sample_baked(fposmod(distance + 0.6, length)) - route.sample_baked(fposmod(distance - 0.6, length))).normalized()
-		lane_offset = move_toward(lane_offset, target_offset, dt * 1.1)
+		var fwd := route.sample_baked(fposmod(distance + 0.8, length))
+		heading = (fwd - base_pos).normalized()
+		if lane_offset != target_offset:
+			lane_offset = move_toward(lane_offset, target_offset, dt * 1.1)
 		var left := Vector2(heading.y, -heading.x)
 		pos = base_pos + left * lane_offset
 		model.position = Vector3(pos.x, 0.12, pos.y)
@@ -44,11 +48,6 @@ const RADIUS := [1.25, 0.72, 0.36, 0.87, 0.86, 0.86, 0.87, 1.13]
 const LENGTHS := [10.4, 2.7, 2.0, 4.4, 4.1, 4.4, 4.35, 7.4]
 const WIDTHS := [2.55, 1.42, 0.82, 1.82, 1.78, 1.80, 1.84, 2.55]
 const CRUISE := [7.8, 8.8, 10.6, 11.0, 10.2, 9.9, 10.3, 7.4]
-# Additional premium sedan/sports traffic cars built from CC BY 4.0 scenes.
-const PREMIUM_SCENES := ["exec_sedan", "sport_sedan", "grand_tourer", "classic_coupe"]
-const PREMIUM_DIMS := {"exec_sedan": Vector3(1.86, 1.50, 5.0), "sport_sedan": Vector3(1.86, 1.45, 4.8), "grand_tourer": Vector3(1.90, 1.34, 4.78), "classic_coupe": Vector3(1.84, 1.28, 4.33)}
-var _manifest: Dictionary = {}
-var _scene_cache: Dictionary = {}
 var _time := 0.0
 const JUNCTIONS := [-240.0, -160.0, -80.0, 0.0, 80.0, 160.0, 240.0]
 
@@ -57,16 +56,7 @@ var accumulated := 0.0
 var _peak_material: StandardMaterial3D
 
 
-func _load_manifest() -> void:
-	var path := "res://assets/traffic_vehicles/manifest.json"
-	if FileAccess.file_exists(path):
-		var parsed = JSON.parse_string(FileAccess.get_file_as_string(path))
-		if parsed is Dictionary:
-			_manifest = parsed
-
-
 func build() -> void:
-	_load_manifest()
 	lamps.shader = Shader.new()
 	lamps.shader.code = """
 shader_type spatial;
@@ -107,42 +97,13 @@ void fragment() {
 				car.model = Node3D.new()
 				add_child(car.model)
 				var dims := Vector3(WIDTHS[kind], HEIGHTS[kind], LENGTHS[kind])
-				if k % 13 == 7:
-					_spawn_premium(car.model, PREMIUM_SCENES[(k + first) % PREMIUM_SCENES.size()])
-				else:
-					Models.place(car.model, FLEET_MODELS[kind], dims, Transform3D.IDENTITY, 195)
-				add_lights(car.model, dims)
+				Models.place(car.model, FLEET_MODELS[kind], dims, Transform3D.IDENTITY, 195)
+				add_lights(car.model, dims, kind)
 				car.update_pose(0.0)
 				fleet.append(car)
 			for k in count:
 				fleet[first + k].ahead = first + (k + 1) % count
-
-
-func _spawn_premium(parent: Node3D, id: String) -> void:
-	var dims: Vector3 = PREMIUM_DIMS.get(id, Vector3(1.85, 1.45, 4.6))
-	if not _scene_cache.has(id):
-		var path := "res://assets/traffic_vehicles/%s.glb" % id
-		if ResourceLoader.exists(path):
-			_scene_cache[id] = load(path)
-		else:
-			_scene_cache[id] = null
-	var packed: PackedScene = _scene_cache[id]
-	if packed == null:
-		# fallback to a regular sedan so traffic never breaks
-		Models.place(parent, "realistic-modern-car", dims, Transform3D.IDENTITY, 195)
-		return
-	var inst: Node3D = packed.instantiate()
-	var scl := Vector3.ONE
-	var entry: Dictionary = _manifest.get(id, {})
-	if entry.has("bounds") and entry["bounds"].has("size"):
-		var bs: Array = entry["bounds"]["size"]
-		if float(bs[0]) > 0.5:
-			scl = dims / Vector3(float(bs[0]), float(bs[1]), float(bs[2]))
-	else:
-		scl = dims / Vector3(1.85, 1.45, 4.6)
-	inst.scale = scl
-	inst.position.y = 0.0
-	parent.add_child(inst)
+				fleet[first + k].behind = first + (k - 1 + count) % count
 
 
 func set_atmosphere(night: float, wet: float) -> void:
@@ -167,23 +128,29 @@ func _signal_state(jx: float, jz: float, ns: bool) -> int:
 
 
 func _signal_cap(car: Vehicle) -> float:
-	# returns max permitted speed (m/s) for the next junction, or INF if clear
+	# returns max permitted speed (m/s) for the next junction, or INF if clear.
+	# Only the four grid junctions surrounding the vehicle can be ahead of it.
 	var h := car.heading
 	var right := Vector2(-h.y, h.x)
 	var ns := absf(h.y) >= absf(h.x)
-	for jx in JUNCTIONS:
-		for jz in JUNCTIONS:
-			var jp := Vector2(jx, jz)
-			var d := jp - car.pos
-			var along := d.dot(h)
+	var x0: float = floorf(car.pos.x / 80.0) * 80.0
+	var z0: float = floorf(car.pos.y / 80.0) * 80.0
+	for jx in [x0, x0 + 80.0]:
+		if absf(jx) > 240.5:
+			continue
+		for jz in [z0, z0 + 80.0]:
+			if absf(jz) > 240.5:
+				continue
+			var dx: float = jx - car.pos.x
+			var dz: float = jz - car.pos.y
+			var along: float = dx * h.x + dz * h.y
 			if along < 1.0 or along > 17.0:
 				continue
-			if absf(d.dot(right)) > 5.0:
+			if absf(dx * right.x + dz * right.y) > 5.0:
 				continue
 			var st := _signal_state(jx, jz, ns)
 			if st == 0:
 				continue
-			# stop before the junction box; amber allows proceeding if very close
 			if st == 1 and along < 5.5:
 				continue
 			var gap := along - 5.5
@@ -206,8 +173,24 @@ func tick(dt: float, player: CarSim) -> void:
 	accumulated = 0.0
 	var p := Vector2(player.px, player.pz)
 	var offsets := {}
-	for car in fleet:
+	for car_idx in fleet.size():
+		var car: Vehicle = fleet[car_idx]
 		var length: float = car.length if car.length > 1.0 else car.route.get_baked_length()
+		# If we are in the passing lane and have cleared the vehicle ahead, splice the
+		# car into the circular order in front of it so followers keep proper spacing.
+		if car.overtaking:
+			var old_ahead_idx: int = car.ahead
+			var old_ahead: Vehicle = fleet[old_ahead_idx]
+			var along_ahead := fposmod(old_ahead.distance - car.distance, length)
+			if old_ahead.route == car.route and along_ahead > length * 0.5 and old_ahead_idx != car_idx:
+				var front_idx: int = old_ahead.ahead
+				var back_idx: int = car.behind
+				car.ahead = front_idx
+				car.behind = old_ahead_idx
+				old_ahead.ahead = car_idx
+				old_ahead.behind = back_idx
+				fleet[front_idx].behind = car_idx
+				fleet[back_idx].ahead = old_ahead_idx
 		var ahead_v: Vehicle = fleet[car.ahead]
 		var gap := fposmod(ahead_v.distance - car.distance, length) - car.half_length - ahead_v.half_length
 		var target := minf(car.cruise, ahead_v.speed + (gap - 2.0 - car.speed * 0.95) * 0.7)
@@ -239,12 +222,32 @@ func tick(dt: float, player: CarSim) -> void:
 			if rel_d < ahead_v.half_length + car.half_length + 2.0 and rel_d > 1.0:
 				car.overtake_timer = maxf(car.overtake_timer, 0.4)
 			if car.overtake_timer <= 0.0:
-				car.target_offset = 0.0
-				car.indicator = 0.0
+				var safe_to_return := true
+				if gap < 4.0:
+					safe_to_return = false
+				if safe_to_return:
+					var behind_v: Vehicle = fleet[car.behind]
+					var back_gap := fposmod(car.distance - behind_v.distance, length) - car.half_length - behind_v.half_length
+					if back_gap < 1.8 and car.lane_offset < -0.5:
+						safe_to_return = false
+				if safe_to_return:
+					car.target_offset = 0.0
+					car.indicator = 0.0
+					car.overtaking = false
+					car.pass_ahead_idx = -1
+				else:
+					# hold the passing lane until there is a clear gap to merge back
+					car.overtake_timer = 0.35
+					if car.ahead == car.pass_ahead_idx and gap < 4.0:
+						target = minf(target, maxf(0.0, ahead_v.speed - 0.8))
 			else:
-				if ahead_v.speed < car.cruise * 0.88:
+				if car.ahead == car.pass_ahead_idx:
+					# alongside or closing on the car we are passing
 					gap = maxf(gap, 12.0)
 					target = maxf(target, car.cruise * 0.86)
+				elif gap > 4.0:
+					# already spliced in front: keep a safe distance to the new leader
+					target = maxf(target, minf(car.cruise * 0.88, ahead_v.speed + (gap - 2.0 - car.speed * 0.6) * 0.7))
 		elif car.blocker_time > 2.4 and sig == INF:
 			var lane_free := true
 			for other in fleet:
@@ -263,6 +266,8 @@ func tick(dt: float, player: CarSim) -> void:
 				car.overtake_timer = 5.5
 				car.indicator = -1.0
 				car.blocker_time = 0.0
+				car.overtaking = true
+				car.pass_ahead_idx = car.ahead
 				gap = maxf(gap, 12.0)
 				target = maxf(target, car.cruise * 0.86)
 		# lateral spacing: keep a safety gap from vehicles in the same lateral band
@@ -302,28 +307,34 @@ func resolve(c: CarSim, other: Vehicle) -> void:
 			other.speed = 0.0
 
 
-func add_lights(parent: Node3D, dims: Vector3) -> void:
-	for side in [-1, 1]:
-		for end in [-1, 1]:
-			var lamp := MeshInstance3D.new()
-			var lens := BoxMesh.new()
-			lens.size = Vector3(dims.x * 0.13, 0.061, 0.04)
-			lamp.mesh = lens
-			lamp.material_override = lamps
-			lamp.set_instance_shader_parameter("tint", Color("ff361b") if end < 0 else Color("fff4cf"))
-			lamp.position = Vector3(dims.x * side * 0.33, minf(dims.y * 0.48, 0.9), end * (dims.z / 2.0 - 0.035))
-			lamp.visibility_range_end = 80
-			lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			parent.add_child(lamp)
-		# amber indicator lamps at the corners
-		for end in [-1, 1]:
-			var ind := MeshInstance3D.new()
-			var im := BoxMesh.new()
-			im.size = Vector3(dims.x * 0.06, 0.05, 0.045)
-			ind.mesh = im
-			ind.material_override = lamps
-			ind.set_instance_shader_parameter("tint", Color("3a2a12"))
-			ind.position = Vector3(dims.x * side * 0.44, minf(dims.y * 0.5, 0.95), end * (dims.z / 2.0 - 0.035))
-			ind.visibility_range_end = 80
-			ind.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			parent.add_child(ind)
+var _lamp_mesh_cache := {}
+
+func _lamp_pair(dims: Vector3, size: Vector3, y: float, z_end: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for side in [-1.0, 1.0]:
+		var bm := BoxMesh.new()
+		bm.size = size
+		st.append_from(bm, 0, Transform3D(Basis.IDENTITY, Vector3(dims.x * side * 0.33, y, z_end)))
+	return st.commit()
+
+
+func add_lights(parent: Node3D, dims: Vector3, kind: int = 0) -> void:
+	# One merged rear-lamp mesh and one merged headlamp mesh per vehicle keeps
+	# traffic lighting cheap (2 draw calls instead of 8 per vehicle).
+	var key := str(kind)
+	var pair = _lamp_mesh_cache.get(key)
+	if pair == null:
+		var y := minf(dims.y * 0.48, 0.9)
+		var tail := _lamp_pair(dims, Vector3(dims.x * 0.13, 0.061, 0.04), y, -(dims.z / 2.0 - 0.035))
+		var head := _lamp_pair(dims, Vector3(dims.x * 0.11, 0.055, 0.04), y, dims.z / 2.0 - 0.035)
+		pair = [tail, head]
+		_lamp_mesh_cache[key] = pair
+	for i in 2:
+		var lamp := MeshInstance3D.new()
+		lamp.mesh = pair[i]
+		lamp.material_override = lamps
+		lamp.set_instance_shader_parameter("tint", Color("ff361b") if i == 0 else Color("fff4cf"))
+		lamp.visibility_range_end = 80
+		lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parent.add_child(lamp)

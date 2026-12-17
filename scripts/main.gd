@@ -9,6 +9,7 @@ const HUD_NAMES := ["Full HUD", "Minimal HUD", "HUD hidden"]
 
 var world: GameWorld
 var traffic := preload("res://scripts/traffic.gd").new()
+var riders: Node3D
 var car: CarSim
 var inp: InputMgr
 var audio: EngineAudio
@@ -34,6 +35,7 @@ var cam_pos := Vector3.ZERO
 var cam_target_snap := true
 var _time := 0.0
 var _menu_orbit := 0.0
+var _menu_user_orbit := 0.0
 var _fov_cur := 62.0
 
 
@@ -48,6 +50,24 @@ func _ready() -> void:
 	world.build()
 	add_child(traffic)
 	traffic.build()
+	# Motorcycle riders filtering along the kerb-side of the inner city circuits.
+	riders = preload("res://scripts/riders.gd").new()
+	add_child(riders)
+	var seen_routes := {}
+	var rider_loops := 0
+	for npc in traffic.fleet:
+		if seen_routes.has(npc.route):
+			continue
+		seen_routes[npc.route] = true
+		var loop_pts := PackedVector2Array()
+		var rlen: float = npc.route.get_baked_length()
+		var steps: int = maxi(24, int(rlen / 7.0))
+		for k in steps:
+			loop_pts.append(npc.route.sample_baked(float(k) / float(steps) * rlen))
+		riders.setup(loop_pts, true, 6, 20261 + rider_loops, -1.9, Vector2(6.8, 9.6), 0.14)
+		rider_loops += 1
+		if rider_loops >= 3:
+			break
 	fx = Effects.new()
 	add_child(fx)
 	fx.build(world)
@@ -59,6 +79,8 @@ func _ready() -> void:
 	add_child(ambience)
 	if ambience.has_method("build"):
 		ambience.build()
+	if atmo.has_signal("thunder") and ambience.has_method("thunder"):
+		atmo.thunder.connect(_on_thunder)
 	haptics = Haptics.new()
 	add_child(haptics)
 	cam = Camera3D.new()
@@ -82,6 +104,11 @@ func _ready() -> void:
 	spawn_car(int(settings["car"]), Vector2(-157.35, -140.0), 0.0)
 	car.odometer_m = float(settings.get("odo", 0.0))
 	open_menu()
+
+
+func _on_thunder(_strength: float, _delay: float) -> void:
+	if ambience != null and ambience.has_method("thunder"):
+		ambience.thunder()
 
 
 func apply_settings() -> void:
@@ -195,6 +222,7 @@ func open_menu() -> void:
 	hud.visible = false
 	menu.open()
 	haptics.stop()
+	cam_target_snap = true
 
 
 func close_menu() -> void:
@@ -217,6 +245,8 @@ func _process(delta: float) -> void:
 	else:
 		_gameplay_buttons()
 	world.pedestrians.advance(0.0 if menu_open else delta, car.position)
+	if riders != null and riders.has_method("advance"):
+		riders.advance(0.0 if menu_open else delta, car.position)
 	_update_camera(delta)
 	atmo.update(delta, car.global_position, cam.global_position)
 	world.set_wet(atmo.wet)
@@ -236,9 +266,6 @@ func _process(delta: float) -> void:
 	haptics.device = inp.device
 	haptics.strength = float(settings["rumble"])
 	haptics.update(delta, car, not menu_open)
-	if car.impact > 0.0 and not menu_open:
-		# car.impact is consumed above by audio/haptics and reset by Haptics.update
-		pass
 
 
 func _gameplay_buttons() -> void:
@@ -366,7 +393,10 @@ func _update_audio(delta: float) -> void:
 	audio.master = 0.3 if menu_open else 1.0
 	if audio.get("interior") != null:
 		audio.interior = int(settings["cam"]) == 3 and not menu_open
-	audio.rain = clampf(atmo.wet, 0.0, 1.0)
+	var rain_amt: float = clampf(atmo.wet, 0.0, 1.0)
+	if atmo.get("rain_intensity") != null:
+		rain_amt = maxf(rain_amt, float(atmo.get("rain_intensity")))
+	audio.rain = rain_amt
 	audio.boost = d.eff_throttle * clampf(d.rpm() / d.redline, 0.0, 1.0) if d.has_turbo and d.state == "running" else 0.0
 	if car.impact > 1.5:
 		audio.crash(car.impact)
@@ -374,9 +404,6 @@ func _update_audio(delta: float) -> void:
 		var p := Vector2(car.px, car.pz)
 		var in_city := 1.0 if (absf(p.x) < 270.0 and absf(p.y) < 270.0) else clampf(1.0 - maxf(absf(p.x), absf(p.y) - 270.0) / 500.0, 0.0, 0.35)
 		in_city = clampf(1.0 - p.length() / 520.0, 0.0, 1.0) if maxf(absf(p.x), absf(p.y)) < 520.0 else 0.0
-		var rain_amt := clampf(atmo.wet, 0.0, 1.0)
-		if atmo.get("rain_intensity") != null:
-			rain_amt = maxf(rain_amt, float(atmo.get("rain_intensity")))
 		ambience.update(delta, absf(car.u), in_city, rain_amt, atmo.night, int(atmo.weather))
 		ambience.master = 0.4 if menu_open else 1.0
 
@@ -391,11 +418,19 @@ func _update_camera(delta: float) -> void:
 		# Live garage / menu orbit around the selected vehicle
 		_menu_orbit += delta
 		var center: Vector3 = Vector3(car.px, world.height(car.px, car.pz) + float(car.spec["height"]) * 0.48, car.pz)
-		var dist: float = float(car.spec["length"]) * 1.55 + 1.6
-		var ang: float = _menu_orbit * 0.22 + 0.6
-		var desired: Vector3 = center + Vector3(sin(ang) * dist, float(car.spec["height"]) * 0.42 + 0.35, cos(ang) * dist)
-		desired.y = maxf(desired.y, world.height(desired.x, desired.z) + 0.7)
-		cam_pos = cam_pos.lerp(desired, 1.0 - exp(-delta * 2.5))
+		var dist: float = float(car.spec["length"]) * 0.95 + 2.05
+		# default front-right three-quarter view; dragging adds a free orbit around the car
+		var ang: float = car.yaw - 0.62 + _menu_user_orbit
+		var desired: Vector3 = center + Vector3(sin(ang) * dist, float(car.spec["height"]) * 0.34 + 1.05 + 0.15 * sin(_menu_orbit * 0.5), cos(ang) * dist)
+		desired.y = maxf(desired.y, world.height(desired.x, desired.z) + 1.1)
+		var chit = world.collide_circle(Vector2(desired.x, desired.z), 0.35)
+		if chit.z > 0.0:
+			desired.x += chit.x * chit.z
+			desired.z += chit.y * chit.z
+		if cam_target_snap:
+			cam_pos = desired
+			cam_target_snap = false
+		cam_pos = cam_pos.lerp(desired, 1.0 - exp(-delta * 3.5))
 		cam.global_position = cam_pos
 		cam.look_at(center, Vector3.UP)
 		_fov_cur = lerpf(_fov_cur, 46.0, 1.0 - exp(-delta * 3.0))

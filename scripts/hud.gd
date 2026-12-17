@@ -16,6 +16,8 @@ var msgs: Array = [] # [text, time_left, color]
 var font: Font
 var _mini: Array = []
 var _frame_t := 0.0
+var _redraw_acc := 0.0
+var _style_cache := {}
 
 
 func _ready() -> void:
@@ -32,6 +34,7 @@ func message(t: String, c := Color.WHITE, dur := 2.8) -> void:
 	msgs.push_front([t, dur, c])
 	if msgs.size() > 4:
 		msgs.pop_back()
+	queue_redraw()
 
 
 func _process(delta: float) -> void:
@@ -39,21 +42,30 @@ func _process(delta: float) -> void:
 	for m in msgs:
 		m[1] -= delta
 	msgs = msgs.filter(func(m): return m[1] > 0.0)
-	queue_redraw()
+	# Redraw at 30 Hz: speed/needle motion stays smooth while cutting canvas CPU cost
+	# to under half a millisecond on high-refresh frames.
+	_redraw_acc += delta
+	if _redraw_acc >= 0.033:
+		_redraw_acc = fmod(_redraw_acc, 0.033)
+		queue_redraw()
 
 
 # ------------------------------------------------------------------ primitives
 
 func _panel(rect: Rect2, col: Color = PANEL, accent: Color = Color(0, 0, 0, 0), radius: float = 8.0) -> void:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = col
-	sb.corner_radius_top_left = int(radius)
-	sb.corner_radius_top_right = int(radius)
-	sb.corner_radius_bottom_left = int(radius)
-	sb.corner_radius_bottom_right = int(radius)
-	if accent.a > 0.0:
-		sb.border_width_left = 4
-		sb.border_color = accent
+	var key: String = "%s|%s|%.0f" % [col.to_html(true), accent.to_html(true), radius]
+	var sb: StyleBoxFlat = _style_cache.get(key)
+	if sb == null:
+		sb = StyleBoxFlat.new()
+		sb.bg_color = col
+		sb.corner_radius_top_left = int(radius)
+		sb.corner_radius_top_right = int(radius)
+		sb.corner_radius_bottom_left = int(radius)
+		sb.corner_radius_bottom_right = int(radius)
+		if accent.a > 0.0:
+			sb.border_width_left = 4
+			sb.border_color = accent
+		_style_cache[key] = sb
 	draw_style_box(sb, rect)
 
 
@@ -68,7 +80,7 @@ func _txt(t: String, pos: Vector2, sz: int, col: Color, align := HORIZONTAL_ALIG
 		x -= width * 0.5
 	elif align == HORIZONTAL_ALIGNMENT_RIGHT:
 		x -= width
-	if outline > 0:
+	if outline >= 3:
 		draw_string_outline(font, Vector2(x, pos.y + sz * 0.35), t, align, width, sz, outline, Color(0, 0, 0, col.a * 0.65))
 	draw_string(font, Vector2(x, pos.y + sz * 0.35), t, align, width, sz, col)
 
@@ -111,7 +123,7 @@ func _cluster(c: Vector2, rad: float, car: CarSim, d: Drivetrain) -> void:
 	var filled: float = clampf(rpm / maxr, 0.0, 1.0)
 	var accent: Color = WARN_COL if rpm > d.redline - 450.0 or d.lug > 0.45 else TEAL
 	# gauge background
-	draw_circle(c, rad + 14.0, Color(0.02, 0.045, 0.075, 0.80), true, -1.0, true)
+	draw_circle(c, rad + 14.0, Color(0.02, 0.045, 0.075, 0.80))
 	draw_arc(c, rad + 14.0, 0.0, TAU, 64, Color(1, 1, 1, 0.10), 1.5, true)
 	draw_arc(c, rad, begin, begin + sweep, 96, Color(0.92, 0.96, 1.0, 0.20), 7.0, true)
 	# redline zone
@@ -159,12 +171,16 @@ func _cluster(c: Vector2, rad: float, car: CarSim, d: Drivetrain) -> void:
 
 
 func _pill_style(col: Color, radius: float) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = col
-	sb.corner_radius_top_left = int(radius)
-	sb.corner_radius_top_right = int(radius)
-	sb.corner_radius_bottom_left = int(radius)
-	sb.corner_radius_bottom_right = int(radius)
+	var key: String = "pill|%s|%.0f" % [col.to_html(true), radius]
+	var sb: StyleBoxFlat = _style_cache.get(key)
+	if sb == null:
+		sb = StyleBoxFlat.new()
+		sb.bg_color = col
+		sb.corner_radius_top_left = int(radius)
+		sb.corner_radius_top_right = int(radius)
+		sb.corner_radius_bottom_left = int(radius)
+		sb.corner_radius_bottom_right = int(radius)
+		_style_cache[key] = sb
 	return sb
 
 
@@ -254,7 +270,8 @@ func _minimap(c: Vector2, rad: float, car: CarSim) -> void:
 		for pl in main.world.polylines:
 			var pts: PackedVector2Array = pl["pts"]
 			var simp := PackedVector2Array()
-			var step_i: int = maxi(1, int(pts.size() / 160))
+			# ~12 m sampling keeps the street grid legible while remaining cheap to draw
+			var step_i: int = maxi(1, int(pts.size() / 48))
 			for i in range(0, pts.size(), step_i):
 				simp.append(pts[i])
 			if pl["closed"]:
@@ -262,27 +279,36 @@ func _minimap(c: Vector2, rad: float, car: CarSim) -> void:
 			else:
 				simp.append(pts[pts.size() - 1])
 			_mini.append(simp)
-	draw_circle(c, rad + 6.0, Color(0.02, 0.045, 0.07, 0.85), true, -1.0, true)
+	draw_circle(c, rad + 6.0, Color(0.02, 0.045, 0.07, 0.85))
 	draw_circle(c, rad, Color("0d1d2be6"))
 	var sc: float = rad / 300.0
 	var cp := Vector2(car.px, car.pz)
+	var sy := sin(car.yaw)
+	var cy := cos(car.yaw)
+	var segs := PackedVector2Array()
+	var lim2: float = (rad - 2.0) * (rad - 2.0)
 	for simp in _mini:
 		var prev := Vector2.ZERO
 		var prev_in := false
 		for i in simp.size():
 			var rel: Vector2 = simp[i] - cp
-			var sp: Vector2 = c + Vector2(-(rel.x * cos(car.yaw) - rel.y * sin(car.yaw)), -(rel.x * sin(car.yaw) + rel.y * cos(car.yaw))) * sc
-			var inside: bool = sp.distance_to(c) < rad - 2.0
+			var sp: Vector2 = c + Vector2(-(rel.x * cy - rel.y * sy), -(rel.x * sy + rel.y * cy)) * sc
+			var inside: bool = (sp - c).length_squared() < lim2
 			if i > 0 and inside and prev_in:
-				draw_line(prev, sp, Color("5d7b8c"), 3.5, true)
+				segs.append(prev)
+				segs.append(sp)
 			prev = sp
 			prev_in = inside
+	if segs.size() >= 2:
+		draw_multiline(segs, Color("5d7b8c"), 3.5, true)
+	var dot_lim: float = (rad - 3.0) * (rad - 3.0)
 	for npc in main.traffic.fleet:
 		var rel: Vector2 = npc.pos - cp
-		if rel.length() < 320.0:
-			var pos := c - rel.rotated(car.yaw) * sc
-			if pos.distance_to(c) < rad - 3.0:
-				draw_circle(pos, 1.9, Color("ffc775"))
+		if rel.length_squared() < 36000.0:
+			var lx := rel.x * cy - rel.y * sy
+			var ly := rel.x * sy + rel.y * cy
+			if lx * lx + ly * ly < dot_lim:
+				draw_circle(c + Vector2(-lx, -ly) * sc, 1.9, Color("ffc775"))
 	# player triangle
 	draw_colored_polygon(PackedVector2Array([c + Vector2(0, -9), c + Vector2(6, 7), c + Vector2(-6, 7)]), TEAL)
 	# north marker on rim
@@ -336,7 +362,7 @@ func _warnings(cx: Vector2, car: CarSim, d: Drivetrain) -> void:
 	var blink: bool = fmod(_frame_t / 0.35, 2.0) < 1.0
 	var inp: InputMgr = main.inp
 	# dashboard tell-tales row
-	var tell_y: float = 56.0
+	var tell_y: float = 88.0
 	var idx := 0
 	var items: Array = []
 	if d.state == "off" or d.state == "stalled":

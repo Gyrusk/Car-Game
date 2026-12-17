@@ -224,6 +224,10 @@ func _load_model() -> void:
 		wn.transform = Transform3D.IDENTITY
 		spinner.add_child(wn)
 		wn.scale = Vector3.ONE * wheel_scale
+		# wheels are small rotating parts: skip their shadow/lightmap passes to cut draw calls
+		if wn is GeometryInstance3D:
+			wn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			wn.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		wheel_pivots.append(pivot)
 		wheel_spinners.append(spinner)
 		wheel_meshes.append(wn)
@@ -243,6 +247,9 @@ func _load_model() -> void:
 		steer_base_basis = steer_node.transform.basis
 		if not entry.has("steering_wheel"):
 			steer_world_pos = steer_node.transform.origin * body_scale
+		for sn in ([steer_node] + steer_node.find_children("*", "GeometryInstance3D", true, false)):
+			if sn is GeometryInstance3D:
+				sn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# apply material rework
 	_rework_materials(model_root)
 	_has_model = true
@@ -438,7 +445,7 @@ func _compute_anchors() -> void:
 	if steer_node != null:
 		# steering wheel position relative to the car root (model is at origin under body_pivot)
 		var p: Vector3 = steer_world_pos
-		cockpit_eye = Vector3(p.x, p.y + 0.34, p.z - 0.36)
+		cockpit_eye = Vector3(p.x, p.y + 0.355, p.z - 0.39)
 	else:
 		steer_world_pos = Vector3(-wd * 0.24, ht * 0.58, wb * 0.08)
 		cockpit_eye = Vector3(-wd * 0.24, ht * 0.70, -wb * 0.02)

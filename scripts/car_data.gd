@@ -47,6 +47,7 @@ const SPECS := [
 		"wheel_radius": 0.273, "tyre_width": 155, "wheel_inertia": 0.72, "mu": 0.90,
 		"cda": 0.62, "brake_g": 0.90, "brake_bias": 0.66, "handbrake_g": 0.30,
 		"max_steer": 0.62, "steer_ratio": 15.0,
+		"tyre_size": "155/70 R13",
 		"tank": 27.0, "fuel_economy": 22.0,
 	},
 	{
@@ -74,6 +75,7 @@ const SPECS := [
 		"wheel_radius": 0.311, "tyre_width": 185, "wheel_inertia": 1.0, "mu": 1.00,
 		"cda": 0.65, "brake_g": 1.02, "brake_bias": 0.66, "handbrake_g": 0.32,
 		"max_steer": 0.58, "steer_ratio": 14.8,
+		"tyre_size": "185/65 R15",
 		"tank": 37.0, "fuel_economy": 21.0,
 	},
 	{
@@ -101,6 +103,7 @@ const SPECS := [
 		"wheel_radius": 0.310, "tyre_width": 195, "wheel_inertia": 1.05, "mu": 1.00,
 		"cda": 0.67, "brake_g": 1.02, "brake_bias": 0.66, "handbrake_g": 0.32,
 		"max_steer": 0.57, "steer_ratio": 14.5,
+		"tyre_size": "195/55 R16",
 		"tank": 37.0, "fuel_economy": 19.0,
 	},
 	{
@@ -128,6 +131,7 @@ const SPECS := [
 		"wheel_radius": 0.332, "tyre_width": 215, "wheel_inertia": 1.25, "mu": 1.00,
 		"cda": 0.74, "brake_g": 1.03, "brake_bias": 0.65, "handbrake_g": 0.33,
 		"max_steer": 0.58, "steer_ratio": 15.2,
+		"tyre_size": "215/60 R16",
 		"tank": 48.0, "fuel_economy": 18.0,
 	},
 	{
@@ -155,6 +159,7 @@ const SPECS := [
 		"wheel_radius": 0.345, "tyre_width": 215, "wheel_inertia": 1.35, "mu": 1.02,
 		"cda": 0.75, "brake_g": 1.05, "brake_bias": 0.65, "handbrake_g": 0.33,
 		"max_steer": 0.57, "steer_ratio": 15.0,
+		"tyre_size": "215/60 R17",
 		"tank": 50.0, "fuel_economy": 19.0,
 	},
 	{
@@ -183,6 +188,7 @@ const SPECS := [
 		"wheel_radius": 0.394, "tyre_width": 255, "wheel_inertia": 1.7, "mu": 0.92,
 		"cda": 1.15, "brake_g": 0.92, "brake_bias": 0.64, "handbrake_g": 0.36,
 		"max_steer": 0.60, "steer_ratio": 16.0,
+		"tyre_size": "255/65 R18",
 		"tank": 57.0, "fuel_economy": 15.0,
 	},
 	{
@@ -211,6 +217,7 @@ const SPECS := [
 		"wheel_radius": 0.372, "tyre_width": 255, "wheel_inertia": 1.85, "mu": 0.98,
 		"cda": 0.83, "brake_g": 0.95, "brake_bias": 0.64, "handbrake_g": 0.35,
 		"max_steer": 0.58, "steer_ratio": 16.0,
+		"tyre_size": "255/60 R18",
 		"tank": 57.0, "fuel_economy": 14.0,
 	},
 	{
@@ -232,13 +239,14 @@ const SPECS := [
 		"displacement_cc": 2755, "aspiration": "Turbocharged diesel",
 		"idle": 750.0, "redline": 4500.0, "limiter": 4650.0, "stall": 390.0, "inertia": 0.42, "idle_assist": 0.22,
 		"friction": [9.0, 0.0130], "throttle_tau": 0.09, "accessories": 2.0, "ac_torque": 2.2,
-		"torque": [[0, 0], [500, 130], [800, 200], [1100, 270], [1400, 340], [1600, 405], [2000, 420], [2600, 420], [3000, 410], [3400, 405], [3800, 370], [4300, 300], [4800, 170], [5200, 80]],
+		"torque": [[0, 0], [500, 130], [800, 200], [1100, 270], [1400, 340], [1600, 405], [2000, 420], [2600, 420], [3000, 418], [3400, 421], [3600, 390], [3800, 340], [4300, 260], [4800, 170], [5200, 80]],
 		"gears": [3.83, 2.062, 1.436, 1.0, 0.838, 0.716], "reverse": 3.83, "final": 3.909,
 		"bite": 0.54, "bite_width": 0.26, "clutch_mult": 1.55, "efficiency": 0.87,
 		"sus": {"spring_f": 34900.0, "spring_r": 27700.0, "damp_f": 2600.0, "damp_r": 2350.0, "travel_f": 0.20, "travel_r": 0.19, "arb_f": 18000.0, "arb_r": 10000.0},
 		"wheel_radius": 0.388, "tyre_width": 265, "wheel_inertia": 2.0, "mu": 1.00,
 		"cda": 0.84, "brake_g": 0.95, "brake_bias": 0.64, "handbrake_g": 0.35,
 		"max_steer": 0.58, "steer_ratio": 16.2,
+		"tyre_size": "265/60 R18",
 		"tank": 80.0, "fuel_economy": 14.0,
 	},
 ]

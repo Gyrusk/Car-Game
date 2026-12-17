@@ -16,3 +16,6 @@ assets/*_diffuse.jpg*
 assets/*_normal.jpg*
 assets/*_orm.jpg*
 assets/island_tree_02_*.jpg*
+
+__pycache__/
+*.pyc
