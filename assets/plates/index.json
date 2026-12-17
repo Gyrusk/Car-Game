@@ -1,0 +1,615 @@
+{
+  "generated_by": "tools/prepare_vehicles.py",
+  "style": "Indian HSRP-inspired: blue IND strip with Ashoka Chakra, embossed bold condensed lettering, snap-lock rivets, laser PIN",
+  "dimensions_px": [
+    600,
+    144
+  ],
+  "aspect": 4.1667,
+  "note": "Fictional Karnataka (KA) registration marks for the simulator. The same renderer produces the front/rear plate atlases baked into every vehicle GLB (Plate material).",
+  "kinds": {
+    "private": {
+      "background": "white",
+      "text_color": "black"
+    },
+    "commercial": {
+      "background": "yellow",
+      "text_color": "black"
+    },
+    "ev": {
+      "background": "green",
+      "text_color": "white"
+    }
+  },
+  "plates": [
+    {
+      "id": "ka_03_mg_2417",
+      "text": "KA 03 MG 2417",
+      "kind": "private",
+      "background": "white",
+      "text_color": "black",
+      "file": "res://assets/plates/ka_03_mg_2417.png",
+      "path": "assets/plates/ka_03_mg_2417.png",
+      "width": 600,
+      "height": 144,
+      "vehicles": [
+        "aro_k10"
+      ],
+      "usage": "playable",
+      "note": "Alto K10-inspired tiny hatch."
+    },
+    {
+      "id": "ka_01_ab_1234",
+      "text": "KA 01 AB 1234",
+      "kind": "private",
+      "background": "white",
+      "text_color": "black",
+      "file": "res://assets/plates/ka_01_ab_1234.png",
+      "path": "assets/plates/ka_01_ab_1234.png",
+      "width": 600,
+      "height": 144,
+      "vehicles": [
+        "saffron_120"
+      ],
+      "usage": "playable",
+      "note": "Swift-inspired sporty hatch."
+    },
+    {
+      "id": "ka_05_z_9876",
+      "text": "KA 05 Z 9876",
+      "kind": "private",
+      "background": "white",
+      "text_color": "black",
+      "file": "res://assets/plates/ka_05_z_9876.png",
+      "path": "assets/plates/ka_05_z_9876.png",
+      "width": 600,
+      "height": 144,
+      "vehicles": [
+        "vega_120"
+      ],
+      "usage": "playable",
+      "note": "Premium electric hatch/fastback; intended to be scaled down at runtime."
+    },
+    {
+      "id": "ka_51_mm_4421",
+      "text": "KA 51 MM 4421",
+      "kind": "private",
+      "background": "white",
+      "text_color": "black",
+      "file": "res://assets/plates/ka_51_mm_4421.png",
+      "path": "assets/plates/ka_51_mm_4421.png",
+      "width": 600,
+      "height": 144,
+      "vehicles": [
+        "breeze_150"
+      ],
+      "usage": "playable",
+      "note": "Brezza-inspired compact SUV; rear ladder removed, roof rack/light bar kept."
+    },
+    {
+      "id": "ka_09_e_7788",
+      "text": "KA 09 E 7788",
+      "kind": "private",
+      "background": "white",
+      "text_color": "black",
+      "file": "res://assets/plates/ka_09_e_7788.png",
+      "path": "assets/plates/ka_09_e_7788.png",
+      "width": 600,
+      "height": 144,
+      "vehicles": [
+        "terra_150d"
+      ],
+      "usage": "playable",
+      "note": "Full-size SUV."
+    },
+    {
+      "id": "ka_02_n_1200",
+      "text": "KA 02 N 1200",
+      "kind": "private",
+      "background": "white",
+      "text_color": "black",
+      "file": "res://assets/plates/ka_02_n_1200.png",
+      "path": "assets/plates/ka_02_n_1200.png",
+      "width": 600,
+      "height": 144,
+      "vehicles": [
+        "dune_220d"
+      ],
+      "usage": "playable",
+      "note": "Thar-inspired off-roader; roof rack, cargo box, LED light bar and rear ladder removed."
+    },
+    {
+      "id": "ka_41_6620",
+      "text": "KA 41 6620",
+      "kind": "private",
+      "background": "white",
+      "text_color": "black",
+      "file": "res://assets/plates/ka_41_6620.png",
+      "path": "assets/plates/ka_41_6620.png",
+      "width": 600,
+      "height": 144,
+      "vehicles": [
+        "scorpio_220d"
+      ],
+      "usage": "playable",
+      "note": "Boxy off-roader with full roof rack / light bar / ladder / spare wheel."
+    },
+    {
+      "id": "ka_19_cc_1900",
+      "text": "KA 19 CC 1900",
+      "kind": "private",
+      "background": "white",
+      "text_color": "black",
+      "file": "res://assets/plates/ka_19_cc_1900.png",
+      "path": "assets/plates/ka_19_cc_1900.png",
+      "width": 600,
+      "height": 144,
+      "vehicles": [
+        "fortuner_280d"
+      ],
+      "usage": "playable",
+      "note": "Full-size SUV (second luxury-suv copy)."
+    },
+    {
+      "id": "ka_01_mn_5520",
+      "text": "KA 01 MN 5520",
+      "kind": "private",
+      "background": "white",
+      "text_color": "black",
+      "file": "res://assets/plates/ka_01_mn_5520.png",
+      "path": "assets/plates/ka_01_mn_5520.png",
+      "width": 600,
+      "height": 144,
+      "vehicles": [
+        "exec_sedan"
+      ],
+      "usage": "traffic",
+      "note": "NPC traffic sedan."
+    },
+    {
+      "id": "ka_53_ac_4521",
+      "text": "KA 53 AC 4521",
+      "kind": "commercial",
+      "background": "yellow",
+      "text_color": "black",
+      "file": "res://assets/plates/ka_53_ac_4521.png",
+      "path": "assets/plates/ka_53_ac_4521.png",
+      "width": 600,
+      "height": 144,
+      "vehicles": [
+        "sport_sedan"
+      ],
+      "usage": "traffic",
+      "note": "NPC taxi with yellow commercial plate."
+    },
+    {
+      "id": "ka_01_gt_7788",
+      "text": "KA 01 GT 7788",
+      "kind": "private",
+      "background": "white",
+      "text_color": "black",
+      "file": "res://assets/plates/ka_01_gt_7788.png",
+      "path": "assets/plates/ka_01_gt_7788.png",
+      "width": 600,
+      "height": 144,
+      "vehicles": [
+        "grand_tourer"
+      ],
+      "usage": "traffic",
+      "note": "NPC traffic coupe."
+    },
+    {
+      "id": "ka_01_lm_0007",
+      "text": "KA 01 LM 0007",
+      "kind": "private",
+      "background": "white",
+      "text_color": "black",
+      "file": "res://assets/plates/ka_01_lm_0007.png",
+      "path": "assets/plates/ka_01_lm_0007.png",
+      "width": 600,
+      "height": 144,
+      "vehicles": [
+        "limo"
+      ],
+      "usage": "traffic",
+      "note": "NPC traffic limousine."
+    },
+    {
+      "id": "ka_03_mx_1969",
+      "text": "KA 03 MX 1969",
+      "kind": "private",
+      "background": "white",
+      "text_color": "black",
+      "file": "res://assets/plates/ka_03_mx_1969.png",
+      "path": "assets/plates/ka_03_mx_1969.png",
+      "width": 600,
+      "height": 144,
+      "vehicles": [
+        "muscle"
+      ],
+      "usage": "traffic",
+      "note": "NPC traffic muscle coupe."
+    },
+    {
+      "id": "ka_02_sp_0088",
+      "text": "KA 02 SP 0088",
+      "kind": "private",
+      "background": "white",
+      "text_color": "black",
+      "file": "res://assets/plates/ka_02_sp_0088.png",
+      "path": "assets/plates/ka_02_sp_0088.png",
+      "width": 600,
+      "height": 144,
+      "vehicles": [
+        "supercar"
+      ],
+      "usage": "traffic",
+      "note": "NPC traffic supercar (rear plate only, as authored)."
+    },
+    {
+      "id": "ka_04_cl_1965",
+      "text": "KA 04 CL 1965",
+      "kind": "private",
+      "background": "white",
+      "text_color": "black",
+      "file": "res://assets/plates/ka_04_cl_1965.png",
+      "path": "assets/plates/ka_04_cl_1965.png",
+      "width": 600,
+      "height": 144,
+      "vehicles": [
+        "classic_coupe"
+      ],
+      "usage": "traffic",
+      "note": "NPC traffic classic 911-style coupe (rear plate only, as authored)."
+    },
+    {
+      "id": "ka_01_ac_4521",
+      "text": "KA 01 AC 4521",
+      "kind": "commercial",
+      "background": "yellow",
+      "text_color": "black",
+      "file": "res://assets/plates/ka_01_ac_4521.png",
+      "path": "assets/plates/ka_01_ac_4521.png",
+      "width": 600,
+      "height": 144,
+      "vehicles": [],
+      "usage": "variant",
+      "note": "Yellow commercial (taxi) plate."
+    },
+    {
+      "id": "ka_57_b_8890",
+      "text": "KA 57 B 8890",
+      "kind": "commercial",
+      "background": "yellow",
+      "text_color": "black",
+      "file": "res://assets/plates/ka_57_b_8890.png",
+      "path": "assets/plates/ka_57_b_8890.png",
+      "width": 600,
+      "height": 144,
+      "vehicles": [],
+      "usage": "variant",
+      "note": "Yellow commercial plate, older single-letter series."
+    },
+    {
+      "id": "ka_25_c_1200",
+      "text": "KA 25 C 1200",
+      "kind": "commercial",
+      "background": "yellow",
+      "text_color": "black",
+      "file": "res://assets/plates/ka_25_c_1200.png",
+      "path": "assets/plates/ka_25_c_1200.png",
+      "width": 600,
+      "height": 144,
+      "vehicles": [],
+      "usage": "variant",
+      "note": "Yellow commercial plate, older single-letter series."
+    },
+    {
+      "id": "ka_05_ev_9876",
+      "text": "KA 05 EV 9876",
+      "kind": "ev",
+      "background": "green",
+      "text_color": "white",
+      "file": "res://assets/plates/ka_05_ev_9876.png",
+      "path": "assets/plates/ka_05_ev_9876.png",
+      "width": 600,
+      "height": 144,
+      "vehicles": [],
+      "usage": "variant",
+      "note": "Green private-electric variant of vega_120's mark."
+    },
+    {
+      "id": "ka_01_ev_4500",
+      "text": "KA 01 EV 4500",
+      "kind": "ev",
+      "background": "green",
+      "text_color": "white",
+      "file": "res://assets/plates/ka_01_ev_4500.png",
+      "path": "assets/plates/ka_01_ev_4500.png",
+      "width": 600,
+      "height": 144,
+      "vehicles": [],
+      "usage": "variant",
+      "note": "Green private-electric plate."
+    }
+  ],
+  "by_text": {
+    "KA 03 MG 2417": {
+      "id": "ka_03_mg_2417",
+      "file": "res://assets/plates/ka_03_mg_2417.png",
+      "path": "assets/plates/ka_03_mg_2417.png",
+      "vehicles": [
+        "aro_k10"
+      ],
+      "kind": "private"
+    },
+    "KA 01 AB 1234": {
+      "id": "ka_01_ab_1234",
+      "file": "res://assets/plates/ka_01_ab_1234.png",
+      "path": "assets/plates/ka_01_ab_1234.png",
+      "vehicles": [
+        "saffron_120"
+      ],
+      "kind": "private"
+    },
+    "KA 05 Z 9876": {
+      "id": "ka_05_z_9876",
+      "file": "res://assets/plates/ka_05_z_9876.png",
+      "path": "assets/plates/ka_05_z_9876.png",
+      "vehicles": [
+        "vega_120"
+      ],
+      "kind": "private"
+    },
+    "KA 51 MM 4421": {
+      "id": "ka_51_mm_4421",
+      "file": "res://assets/plates/ka_51_mm_4421.png",
+      "path": "assets/plates/ka_51_mm_4421.png",
+      "vehicles": [
+        "breeze_150"
+      ],
+      "kind": "private"
+    },
+    "KA 09 E 7788": {
+      "id": "ka_09_e_7788",
+      "file": "res://assets/plates/ka_09_e_7788.png",
+      "path": "assets/plates/ka_09_e_7788.png",
+      "vehicles": [
+        "terra_150d"
+      ],
+      "kind": "private"
+    },
+    "KA 02 N 1200": {
+      "id": "ka_02_n_1200",
+      "file": "res://assets/plates/ka_02_n_1200.png",
+      "path": "assets/plates/ka_02_n_1200.png",
+      "vehicles": [
+        "dune_220d"
+      ],
+      "kind": "private"
+    },
+    "KA 41 6620": {
+      "id": "ka_41_6620",
+      "file": "res://assets/plates/ka_41_6620.png",
+      "path": "assets/plates/ka_41_6620.png",
+      "vehicles": [
+        "scorpio_220d"
+      ],
+      "kind": "private"
+    },
+    "KA 19 CC 1900": {
+      "id": "ka_19_cc_1900",
+      "file": "res://assets/plates/ka_19_cc_1900.png",
+      "path": "assets/plates/ka_19_cc_1900.png",
+      "vehicles": [
+        "fortuner_280d"
+      ],
+      "kind": "private"
+    },
+    "KA 01 MN 5520": {
+      "id": "ka_01_mn_5520",
+      "file": "res://assets/plates/ka_01_mn_5520.png",
+      "path": "assets/plates/ka_01_mn_5520.png",
+      "vehicles": [
+        "exec_sedan"
+      ],
+      "kind": "private"
+    },
+    "KA 53 AC 4521": {
+      "id": "ka_53_ac_4521",
+      "file": "res://assets/plates/ka_53_ac_4521.png",
+      "path": "assets/plates/ka_53_ac_4521.png",
+      "vehicles": [
+        "sport_sedan"
+      ],
+      "kind": "commercial"
+    },
+    "KA 01 GT 7788": {
+      "id": "ka_01_gt_7788",
+      "file": "res://assets/plates/ka_01_gt_7788.png",
+      "path": "assets/plates/ka_01_gt_7788.png",
+      "vehicles": [
+        "grand_tourer"
+      ],
+      "kind": "private"
+    },
+    "KA 01 LM 0007": {
+      "id": "ka_01_lm_0007",
+      "file": "res://assets/plates/ka_01_lm_0007.png",
+      "path": "assets/plates/ka_01_lm_0007.png",
+      "vehicles": [
+        "limo"
+      ],
+      "kind": "private"
+    },
+    "KA 03 MX 1969": {
+      "id": "ka_03_mx_1969",
+      "file": "res://assets/plates/ka_03_mx_1969.png",
+      "path": "assets/plates/ka_03_mx_1969.png",
+      "vehicles": [
+        "muscle"
+      ],
+      "kind": "private"
+    },
+    "KA 02 SP 0088": {
+      "id": "ka_02_sp_0088",
+      "file": "res://assets/plates/ka_02_sp_0088.png",
+      "path": "assets/plates/ka_02_sp_0088.png",
+      "vehicles": [
+        "supercar"
+      ],
+      "kind": "private"
+    },
+    "KA 04 CL 1965": {
+      "id": "ka_04_cl_1965",
+      "file": "res://assets/plates/ka_04_cl_1965.png",
+      "path": "assets/plates/ka_04_cl_1965.png",
+      "vehicles": [
+        "classic_coupe"
+      ],
+      "kind": "private"
+    },
+    "KA 01 AC 4521": {
+      "id": "ka_01_ac_4521",
+      "file": "res://assets/plates/ka_01_ac_4521.png",
+      "path": "assets/plates/ka_01_ac_4521.png",
+      "vehicles": [],
+      "kind": "commercial"
+    },
+    "KA 57 B 8890": {
+      "id": "ka_57_b_8890",
+      "file": "res://assets/plates/ka_57_b_8890.png",
+      "path": "assets/plates/ka_57_b_8890.png",
+      "vehicles": [],
+      "kind": "commercial"
+    },
+    "KA 25 C 1200": {
+      "id": "ka_25_c_1200",
+      "file": "res://assets/plates/ka_25_c_1200.png",
+      "path": "assets/plates/ka_25_c_1200.png",
+      "vehicles": [],
+      "kind": "commercial"
+    },
+    "KA 05 EV 9876": {
+      "id": "ka_05_ev_9876",
+      "file": "res://assets/plates/ka_05_ev_9876.png",
+      "path": "assets/plates/ka_05_ev_9876.png",
+      "vehicles": [],
+      "kind": "ev"
+    },
+    "KA 01 EV 4500": {
+      "id": "ka_01_ev_4500",
+      "file": "res://assets/plates/ka_01_ev_4500.png",
+      "path": "assets/plates/ka_01_ev_4500.png",
+      "vehicles": [],
+      "kind": "ev"
+    }
+  },
+  "by_vehicle": {
+    "aro_k10": {
+      "text": "KA 03 MG 2417",
+      "id": "ka_03_mg_2417",
+      "file": "res://assets/plates/ka_03_mg_2417.png",
+      "path": "assets/plates/ka_03_mg_2417.png",
+      "kind": "private"
+    },
+    "saffron_120": {
+      "text": "KA 01 AB 1234",
+      "id": "ka_01_ab_1234",
+      "file": "res://assets/plates/ka_01_ab_1234.png",
+      "path": "assets/plates/ka_01_ab_1234.png",
+      "kind": "private"
+    },
+    "vega_120": {
+      "text": "KA 05 Z 9876",
+      "id": "ka_05_z_9876",
+      "file": "res://assets/plates/ka_05_z_9876.png",
+      "path": "assets/plates/ka_05_z_9876.png",
+      "kind": "private"
+    },
+    "breeze_150": {
+      "text": "KA 51 MM 4421",
+      "id": "ka_51_mm_4421",
+      "file": "res://assets/plates/ka_51_mm_4421.png",
+      "path": "assets/plates/ka_51_mm_4421.png",
+      "kind": "private"
+    },
+    "terra_150d": {
+      "text": "KA 09 E 7788",
+      "id": "ka_09_e_7788",
+      "file": "res://assets/plates/ka_09_e_7788.png",
+      "path": "assets/plates/ka_09_e_7788.png",
+      "kind": "private"
+    },
+    "dune_220d": {
+      "text": "KA 02 N 1200",
+      "id": "ka_02_n_1200",
+      "file": "res://assets/plates/ka_02_n_1200.png",
+      "path": "assets/plates/ka_02_n_1200.png",
+      "kind": "private"
+    },
+    "scorpio_220d": {
+      "text": "KA 41 6620",
+      "id": "ka_41_6620",
+      "file": "res://assets/plates/ka_41_6620.png",
+      "path": "assets/plates/ka_41_6620.png",
+      "kind": "private"
+    },
+    "fortuner_280d": {
+      "text": "KA 19 CC 1900",
+      "id": "ka_19_cc_1900",
+      "file": "res://assets/plates/ka_19_cc_1900.png",
+      "path": "assets/plates/ka_19_cc_1900.png",
+      "kind": "private"
+    },
+    "exec_sedan": {
+      "text": "KA 01 MN 5520",
+      "id": "ka_01_mn_5520",
+      "file": "res://assets/plates/ka_01_mn_5520.png",
+      "path": "assets/plates/ka_01_mn_5520.png",
+      "kind": "private"
+    },
+    "sport_sedan": {
+      "text": "KA 53 AC 4521",
+      "id": "ka_53_ac_4521",
+      "file": "res://assets/plates/ka_53_ac_4521.png",
+      "path": "assets/plates/ka_53_ac_4521.png",
+      "kind": "commercial"
+    },
+    "grand_tourer": {
+      "text": "KA 01 GT 7788",
+      "id": "ka_01_gt_7788",
+      "file": "res://assets/plates/ka_01_gt_7788.png",
+      "path": "assets/plates/ka_01_gt_7788.png",
+      "kind": "private"
+    },
+    "limo": {
+      "text": "KA 01 LM 0007",
+      "id": "ka_01_lm_0007",
+      "file": "res://assets/plates/ka_01_lm_0007.png",
+      "path": "assets/plates/ka_01_lm_0007.png",
+      "kind": "private"
+    },
+    "muscle": {
+      "text": "KA 03 MX 1969",
+      "id": "ka_03_mx_1969",
+      "file": "res://assets/plates/ka_03_mx_1969.png",
+      "path": "assets/plates/ka_03_mx_1969.png",
+      "kind": "private"
+    },
+    "supercar": {
+      "text": "KA 02 SP 0088",
+      "id": "ka_02_sp_0088",
+      "file": "res://assets/plates/ka_02_sp_0088.png",
+      "path": "assets/plates/ka_02_sp_0088.png",
+      "kind": "private"
+    },
+    "classic_coupe": {
+      "text": "KA 04 CL 1965",
+      "id": "ka_04_cl_1965",
+      "file": "res://assets/plates/ka_04_cl_1965.png",
+      "path": "assets/plates/ka_04_cl_1965.png",
+      "kind": "private"
+    }
+  }
+}

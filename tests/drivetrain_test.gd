@@ -1,0 +1,273 @@
+extends SceneTree
+## Manual gearbox, clutch, engine and 4x4 behaviour regression.
+## Run: godot --headless --path . -s tests/drivetrain_test.gd --quit-after 1
+const DT := 1.0 / 120.0
+const StubWorld = preload("res://tests/support_flat_world.gd")
+
+var failed := false
+var world: Node
+
+
+func check(cond: bool, msg: String) -> void:
+	if not cond:
+		push_error("FAIL: " + msg)
+		failed = true
+
+
+func sim(c: CarSim, secs: float, thr: float, clutch: float, brake := 0.0, steer := 0.0) -> void:
+	var n := int(secs / DT)
+	for i in n:
+		c.in_throttle = thr
+		c.in_clutch = clutch
+		c.in_brake = brake
+		c.in_steer = steer
+		c.physics_step(DT)
+
+
+func start(c: CarSim) -> void:
+	c.dt.gear = 0
+	c.dt.ignition()
+	sim(c, 1.1, 0.0, 1.0)
+
+
+func human_launch(c: CarSim, thr: float, secs := 2.0) -> void:
+	var top: float = c.dt.bite_start()
+	var bot: float = c.dt.bite - c.dt.bite_width * 0.5
+	var n := int(secs / DT)
+	for i in n:
+		c.in_throttle = thr
+		c.in_clutch = lerpf(top + 0.01, bot - 0.01, float(i) / n)
+		c.physics_step(DT)
+	c.in_throttle = thr
+	c.in_clutch = 0.0
+
+
+func new_car(idx: int) -> CarSim:
+	var c := CarSim.new()
+	c.setup(CarData.all()[idx], world)
+	root.add_child(c)
+	c.place(0.0, 0.0, 0.0)
+	return c
+
+
+func _init() -> void:
+	world = StubWorld.new()
+	root.add_child(world)
+	# ---------------- per-car core behaviours
+	for idx in CarData.all().size():
+		var s: Dictionary = CarData.all()[idx]
+		var c := new_car(idx)
+		start(c)
+		sim(c, 3.5, 0.0, 1.0)
+		check(c.dt.state == "running" and absf(c.dt.rpm() - c.dt.idle_rpm) < 45.0, "%s idle stability (rpm %.0f)" % [s.name, c.dt.rpm()])
+		# idle A/C load changes throttle opening
+		var thr_ac := c.dt.eff_throttle
+		c.ac_on = false
+		sim(c, 2.0, 0.0, 1.0)
+		var thr_noac := c.dt.eff_throttle
+		check(thr_noac < thr_ac - 0.003, "%s A/C load should raise idle throttle (%.3f vs %.3f)" % [s.name, thr_ac, thr_noac])
+		c.ac_on = true
+		sim(c, 1.0, 0.0, 1.0)
+		# gentle launch succeeds
+		c.dt.gear = 1
+		human_launch(c, 0.35)
+		sim(c, 1.5, 0.35, 0.0)
+		check(c.dt.state == "running" and c.speed_kmh() > 4.0, "%s human launch (state %s %.1f km/h)" % [s.name, c.dt.state, c.speed_kmh()])
+		c.queue_free()
+
+		# clutch dump at idle in 1st stalls
+		c = new_car(idx)
+		start(c)
+		c.dt.gear = 1
+		sim(c, 1.0, 0.0, 0.0)
+		check(c.dt.state == "stalled", "%s clutch dump should stall" % s.name)
+		c.queue_free()
+
+		# third gear start with normal throttle stalls
+		c = new_car(idx)
+		start(c)
+		c.dt.gear = 3
+		human_launch(c, 0.30)
+		sim(c, 1.5, 0.30, 0.0)
+		check(c.dt.state == "stalled", "%s 3rd-gear start should stall" % s.name)
+		c.queue_free()
+
+		# 2nd gear gentle launch with a little more throttle can succeed for diesels
+		c = new_car(idx)
+		start(c)
+		c.dt.gear = 2
+		human_launch(c, 0.55, 2.5)
+		sim(c, 1.0, 0.55, 0.0)
+		if s["diesel"]:
+			check(c.dt.state == "running", "%s 2nd-gear diesel launch with 55%% throttle" % s.name)
+		c.queue_free()
+
+		# downhill engine braking in gear vs neutral coasting
+		c = new_car(idx)
+		start(c)
+		c.dt.gear = 2
+		c.u = 8.0
+		for i in 4:
+			c.omega[i] = c.u / c.R
+		c.dt.engine_w = c.dt.ratio() * c.u / c.R
+		c.dt.set_clutch(0.0)
+		sim(c, 1.5, 0.0, 0.0)
+		var in_gear_speed := c.speed_kmh()
+		c.place(0.0, 0.0, 0.0)
+		c.dt.gear = 0
+		c.u = 8.0
+		for i in 4:
+			c.omega[i] = c.u / c.R
+		sim(c, 1.5, 0.0, 1.0)
+		var neutral_speed := c.speed_kmh()
+		check(in_gear_speed < neutral_speed, "%s engine braking should slow more than neutral coasting" % s.name)
+		c.queue_free()
+
+	# ---------------- rev limiter in neutral (Aro)
+	var c := new_car(0)
+	start(c)
+	c.dt.gear = 0
+	sim(c, 2.5, 1.0, 1.0)
+	var max_rpm := 0.0
+	var saw_cut := false
+	for i in 120:
+		c.in_throttle = 1.0
+		c.in_clutch = 1.0
+		c.physics_step(DT)
+		max_rpm = maxf(max_rpm, c.dt.rpm())
+		saw_cut = saw_cut or c.dt.fuel_cut
+	check(max_rpm <= c.dt.limiter_rpm + 250.0 and max_rpm > c.dt.redline * 0.75, "rev limiter caps engine rpm (%.0f)" % max_rpm)
+	check(saw_cut, "rev limiter fuel cut activates")
+	# release throttle drops rpm
+	sim(c, 1.2, 0.0, 1.0)
+	check(c.dt.rpm() < c.dt.limiter_rpm * 0.9, "rpm falls after lift (%.0f)" % c.dt.rpm())
+	c.queue_free()
+
+	# ---------------- clutchless shifts: rev matched works, mismatch grinds
+	c = new_car(1)
+	start(c)
+	c.dt.gear = 1
+	human_launch(c, 0.35)
+	sim(c, 2.5, 0.4, 0.0)
+	check(c.dt.gear == 1 and c.speed_kmh() > 8.0, "clutchless test setup (%.1f km/h, %s)" % [c.speed_kmh(), c.dt.state])
+	var d := c.dt
+	d.events.clear()
+	var wheel_rpm: float = d.ratio_for(2) / d.ratio_for(1) * d.rpm()
+	var mismatch_ok: bool = d.shift_to(2, true, c.u) # clutch out, rpm too high for 2nd unless matched -> may grind
+	if mismatch_ok:
+		# if accepted, it must have been within rev-match tolerance
+		check(absf(d.rpm() - wheel_rpm) < 150.0, "mismatched clutchless shift must grind")
+	else:
+		check(d.events.has("grind"), "mismatch emits grind event")
+	# now match engine rpm to 2nd gear speed and shift without clutch
+	d.gear = 1
+	d.engine_w = d.ratio_for(2) * (c.u / c.R)
+	d.events.clear()
+	var ok: bool = d.shift_to(2, true, c.u)
+	check(ok and d.gear == 2 and not d.events.has("grind"), "rev-matched clutchless shift works")
+	c.queue_free()
+
+	# ---------------- reverse with clutch pressed; refuse above 1 m/s
+	c = new_car(0)
+	start(c)
+	c.dt.gear = -1
+	c.dt.shift_to(-1, true, 0.0)
+	human_launch(c, 0.30)
+	sim(c, 1.0, 0.3, 0.0)
+	check(c.speed_kmh() > 1.0 and c.u < 0.0, "reverse drives backwards (u %.2f)" % c.u)
+	c.place(0.0, 0.0, 0.0)
+	c.dt.gear = 1
+	c.u = 5.0
+	c.dt.events.clear()
+	check(not c.dt.shift_to(-1, true, 5.0) and c.dt.events.has("grind_rev"), "reverse blocked while moving forward")
+	c.queue_free()
+
+	# ---------------- money shift: high speed into 1st with clutch dump over-revs and stalls or triggers over-rev
+	c = new_car(1)
+	start(c)
+	c.dt.gear = 4
+	c.u = 26.0
+	for i in 4:
+		c.omega[i] = c.u / c.R
+	c.dt.engine_w = c.dt.ratio() * c.u / c.R
+	c.dt.events.clear()
+	c.in_clutch = 1.0
+	c.dt.set_clutch(1.0)
+	c.dt.shift_to(1, true, c.u)
+	c.in_clutch = 0.0
+	c.dt.set_clutch(0.0)
+	var saw_overrev := false
+	for i in 240:
+		c.in_throttle = 0.0
+		c.in_brake = 0.0
+		c.physics_step(DT)
+		if c.dt.over_rev or c.dt.rpm() > c.dt.redline * 1.05:
+			saw_overrev = true
+			break
+	check(saw_overrev, "money shift into 1st over-revs the engine")
+	c.queue_free()
+
+	# ---------------- clutch heat: slipping against a wall of inertia heats and fades capacity
+	c = new_car(4) # Dune diesel, torquey
+	start(c)
+	c.dt.gear = 1
+	c.in_throttle = 0.9
+	c.in_clutch = c.dt.bite - c.dt.bite_width * 0.15
+	c.in_brake = 1.0
+	for i in 120 * 7:
+		c.physics_step(DT)
+	check(c.dt.clutch_heat > 0.35, "clutch slip heats clutch (heat %.2f)" % c.dt.clutch_heat)
+	check(c.dt._clutch_capacity_now() < c.dt.max_clutch * 0.95 or c.dt.clutch_wear > 0.0, "hot clutch fades/wears")
+	c.queue_free()
+
+	# ---------------- restart after stall
+	c = new_car(0)
+	start(c)
+	c.dt.gear = 1
+	sim(c, 0.5, 0.0, 0.0)
+	check(c.dt.state == "stalled", "stalled for restart test")
+	c.in_throttle = 0.0
+	c.in_clutch = 1.0
+	c.dt.set_clutch(1.0)
+	c.dt.shift_to(0, true, 0.0)
+	c.dt.ignition()
+	sim(c, 1.2, 0.0, 1.0)
+	check(c.dt.state == "running", "engine restarts after stall")
+	c.queue_free()
+
+	# ---------------- 4WD selectable modes
+	c = new_car(5) # Dune
+	check(c.has_fourwd() and c.drive_mode_label() == "2H", "Dune starts in 2H")
+	check(c.cycle_fourwd() == "4H" and absf(c.drive_split[0] - 0.25) < 0.01, "4H locks centre 50/50")
+	check(c.cycle_fourwd() == "4L" and c.is_4lo() and absf(c.final_drive_mode - 2.48) < 0.01, "4L engages low range")
+	check(c.cycle_fourwd() == "2H" and accel_empty(c) >= 0.0, "cycle back to 2H")
+	c.queue_free()
+
+	# ---------------- vehicle load changes acceleration
+	var c_light := new_car(6)
+	var c_heavy := new_car(6)
+	start(c_light)
+	start(c_heavy)
+	c_light.dt.gear = 2
+	c_heavy.dt.gear = 2
+	c_light.u = 10.0
+	c_heavy.u = 10.0
+	c_heavy.set_load(1.0)
+	for i in 4:
+		c_light.omega[i] = c_light.u / c_light.R
+		c_heavy.omega[i] = c_heavy.u / c_heavy.R
+	c_light.dt.engine_w = c_light.dt.ratio() * c_light.u / c_light.R
+	c_heavy.dt.engine_w = c_heavy.dt.ratio() * c_heavy.u / c_heavy.R
+	var v0 := c_light.u
+	sim(c_light, 2.0, 0.7, 0.0)
+	sim(c_heavy, 2.0, 0.7, 0.0)
+	check((c_light.u - v0) > (c_heavy.u - v0) + 0.15, "loaded vehicle accelerates more slowly (%.2f vs %.2f m/s)" % [c_light.u - v0, c_heavy.u - v0])
+	c_light.queue_free()
+	c_heavy.queue_free()
+
+	print("DRIVETRAIN TEST: ", "FAILED" if failed else "ALL PASSED")
+	quit(1 if failed else 0)
+
+
+func accel_empty(_c: CarSim) -> float:
+	return 0.0

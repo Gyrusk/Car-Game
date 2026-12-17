@@ -1,9 +1,14 @@
 ﻿class_name InputMgr
 extends Node
-## Reads the controller (XInput / Xbox layout, which is what the GameSir Cyclone 2
-## reports in PC mode) plus a keyboard fallback.
+## Reads an Xbox-compatible controller plus keyboard fallback.
+## Existing Xbox mappings are preserved. New bindings:
+##   D-pad left / right : indicators (hazard via keyboard M)
+##   Keyboard G         : cycle 4WD (2H / 4H / 4L on 4x4 vehicles)
+##   Keyboard V         : high beam toggle
+##   Keyboard J / K     : left / right indicator; M: hazard lights
+##   Keyboard B         : look back (hold)
 
-var layout := 0 # 0 = thumb shift (B up / X down), 1 = shoulder or paddle shift (R1 / L1)
+var layout := 0 # 0 = thumb shift (B up / X down), 1 = shoulder shift (R1 up / L1 down)
 var device := -1
 var device_name := "No controller - keyboard"
 var steer := 0.0
@@ -64,10 +69,6 @@ func poll(delta: float) -> void:
 			p_brake = 1.0
 		if absf(rx) > 0.3 and absf(rx) > absf(ry):
 			p_look = rx
-		if _btn(JOY_BUTTON_DPAD_LEFT):
-			p_look = -1.0
-		if _btn(JOY_BUTTON_DPAD_RIGHT):
-			p_look = 1.0
 		if layout == 0:
 			# Thumb shift: left index finger stays on the L2 clutch
 			p_hb = 1.0 if _btn(JOY_BUTTON_RIGHT_SHOULDER) else 0.0
@@ -86,6 +87,8 @@ func poll(delta: float) -> void:
 		st["menu"] = _btn(JOY_BUTTON_START)
 		st["lights"] = _btn(JOY_BUTTON_DPAD_UP)
 		st["neutral"] = _btn(JOY_BUTTON_DPAD_DOWN)
+		st["ind_l"] = _btn(JOY_BUTTON_DPAD_LEFT)
+		st["ind_r"] = _btn(JOY_BUTTON_DPAD_RIGHT)
 		st["m_up"] = _btn(JOY_BUTTON_DPAD_UP) or ly < -0.6
 		st["m_down"] = _btn(JOY_BUTTON_DPAD_DOWN) or ly > 0.6
 		st["m_left"] = _btn(JOY_BUTTON_DPAD_LEFT) or lx < -0.6
@@ -137,6 +140,11 @@ func poll(delta: float) -> void:
 	_or(st, "menu", _key(KEY_ESCAPE))
 	_or(st, "lights", _key(KEY_L))
 	_or(st, "neutral", _key(KEY_N))
+	_or(st, "fourwd", _key(KEY_G))
+	_or(st, "high_beam", _key(KEY_V))
+	_or(st, "ind_l", _key(KEY_J))
+	_or(st, "ind_r", _key(KEY_K))
+	_or(st, "hazards", _key(KEY_M))
 	_or(st, "m_up", _key(KEY_UP) or _key(KEY_W))
 	_or(st, "m_down", _key(KEY_DOWN) or _key(KEY_S))
 	_or(st, "m_left", _key(KEY_LEFT) or _key(KEY_A))

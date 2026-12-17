@@ -1,0 +1,5665 @@
+{
+  "exec_sedan": {
+    "id": "exec_sedan",
+    "category": "traffic",
+    "display_name": "Executive Sedan",
+    "note": "NPC traffic sedan.",
+    "file": "assets/traffic_vehicles/exec_sedan.glb",
+    "res_path": "res://assets/traffic_vehicles/exec_sedan.glb",
+    "file_size_bytes": 4224268,
+    "file_size_mb": 4.03,
+    "source": {
+      "name": "executive-sedan",
+      "title": "Executive Sedan",
+      "author": "Vinish.Dev",
+      "license": "CC BY 4.0, Vinish.Dev",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "url": "https://models.vinish.dev/realistic-cars/executive-sedan.glb",
+      "page": "https://vinish.dev/free-3d-models/realistic-cars",
+      "copyright": "\"Executive Sedan\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+      "sha256": "ebee0b15f33ea53442b8f0b803cceacba636f935bdc89b78220f4d18671b408c"
+    },
+    "mirrored": true,
+    "rhd": true,
+    "steering_side": "right",
+    "front_gltf": "+Z",
+    "front_godot": "+Z",
+    "godot": {
+      "import_axes": "Godot 4's glTF importer keeps glTF axes 1:1 (right-handed, +Y up, +Z toward the viewer; no axis swap, no mirror, no extra rotation). The source cars and these RHD conversions have their nose at +Z, so in Godot the nose also points along +Z. Godot's own forward for cameras and Node3D.look_at is -Z, so the model is 'backwards' relative to Godot's -Z convention: rotate PI about Y to get -Z forward, or drive along the +Z basis vector. With front = +Z, the car's left side is +X and its right side is -X; the driver (steering wheel) sits at -X (right-hand drive).",
+      "front": "+Z",
+      "left": "+X",
+      "right": "-X",
+      "up": "+Y",
+      "driver_side": "-X (right-hand drive)",
+      "forward_convention": "-Z is Godot's native forward; model nose is +Z (rotate PI about Y for -Z forward)",
+      "root_node": "exec_sedan",
+      "root_class": "Node3D",
+      "body_node": "Body",
+      "body_class": "MeshInstance3D",
+      "gltf_node_paths": {
+        "body": "Body",
+        "wheels": {
+          "Wheel_FL": "Body/Wheel_FL",
+          "Wheel_FR": "Body/Wheel_FR",
+          "Wheel_RL": "Body/Wheel_RL",
+          "Wheel_RR": "Body/Wheel_RR"
+        },
+        "steering_wheel": "Body/Steering_Wheel",
+        "spare_wheel": null
+      },
+      "imported_node_paths": {
+        "body": "Body",
+        "wheels": {
+          "Wheel_FL": "Body/Wheel_FL",
+          "Wheel_FR": "Body/Wheel_FR",
+          "Wheel_RL": "Body/Wheel_RL",
+          "Wheel_RR": "Body/Wheel_RR"
+        },
+        "steering_wheel": {
+          "path": "Body/Steering",
+          "class": "VehicleWheel3D",
+          "mesh_child_path": "Body/Steering/Steering",
+          "mesh_child_class": "MeshInstance3D"
+        },
+        "spare_wheel": null
+      },
+      "wheel_suffix_import_quirk": "Godot 4.x's scene importer treats node names ending in '_Wheel' / '-Wheel' (case-insensitive) as a VehicleWheel3D import hint: the glTF node 'Steering_Wheel' imports as a VehicleWheel3D named 'Steering' with a child MeshInstance3D also named 'Steering' (likewise 'Spare_Wheel' -> 'Spare'). Wheel_FL/FR/RL/RR do not end in '_Wheel' and import as plain MeshInstance3D nodes. Use godot.imported_node_paths below, call find_child('Steering', true, false), or set 'nodes/use_name_suffixes=false' in the .glb.import file (or Project Settings > Importer Defaults) to keep a plain MeshInstance3D named 'Steering_Wheel'."
+    },
+    "bounds": {
+      "min": [
+        -1.0826,
+        0.0,
+        -2.6329
+      ],
+      "max": [
+        1.0826,
+        1.4978,
+        2.3762
+      ],
+      "size": [
+        2.1652,
+        1.4978,
+        5.0091
+      ],
+      "center": [
+        0.0,
+        0.7489,
+        -0.1283
+      ]
+    },
+    "body_bounds": {
+      "min": [
+        -1.0826,
+        0.12,
+        -2.6329
+      ],
+      "max": [
+        1.0826,
+        1.4978,
+        2.3762
+      ],
+      "size": [
+        2.1652,
+        1.3778,
+        5.0091
+      ],
+      "center": [
+        0.0,
+        0.8089,
+        -0.1283
+      ]
+    },
+    "dimensions": {
+      "length": 5.0091,
+      "width": 2.1652,
+      "height": 1.4978
+    },
+    "source_bounds": {
+      "min": [
+        -1.0826,
+        0.0,
+        -2.6329
+      ],
+      "max": [
+        1.0826,
+        1.4978,
+        2.3762
+      ],
+      "size": [
+        2.1652,
+        1.4978,
+        5.0091
+      ],
+      "center": [
+        0.0,
+        0.7489,
+        -0.1283
+      ]
+    },
+    "source_body_bounds": {
+      "min": [
+        -1.0826,
+        0.12,
+        -2.6329
+      ],
+      "max": [
+        1.0826,
+        1.4978,
+        2.3762
+      ],
+      "size": [
+        2.1652,
+        1.3778,
+        5.0091
+      ],
+      "center": [
+        0.0,
+        0.8089,
+        -0.1283
+      ]
+    },
+    "wheelbase": 2.98,
+    "track_front": 1.6,
+    "track_rear": 1.6,
+    "wheel_radius": 0.345,
+    "wheels": {
+      "Wheel_FL": {
+        "node": "Wheel_FL",
+        "node_path": "Body/Wheel_FL",
+        "godot_node_path": "Body/Wheel_FL",
+        "mesh": "Wheel_Left",
+        "axle": "front",
+        "side": "left",
+        "translation": [
+          0.8,
+          0.345,
+          1.49
+        ],
+        "rotation_quat_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "center": [
+          0.8,
+          0.345,
+          1.49
+        ],
+        "radius": 0.345,
+        "width": 0.2604,
+        "local_bounds": {
+          "min": [
+            -0.1302,
+            -0.345,
+            -0.345
+          ],
+          "max": [
+            0.1302,
+            0.345,
+            0.345
+          ],
+          "size": [
+            0.2604,
+            0.69,
+            0.69
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "bounds": {
+          "min": [
+            0.6698,
+            0.0,
+            1.145
+          ],
+          "max": [
+            0.9302,
+            0.69,
+            1.835
+          ],
+          "size": [
+            0.2604,
+            0.69,
+            0.69
+          ],
+          "center": [
+            0.8,
+            0.345,
+            1.49
+          ]
+        },
+        "triangles": 10138
+      },
+      "Wheel_FR": {
+        "node": "Wheel_FR",
+        "node_path": "Body/Wheel_FR",
+        "godot_node_path": "Body/Wheel_FR",
+        "mesh": "Wheel_Right",
+        "axle": "front",
+        "side": "right",
+        "translation": [
+          -0.8,
+          0.345,
+          1.49
+        ],
+        "rotation_quat_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "center": [
+          -0.8,
+          0.345,
+          1.49
+        ],
+        "radius": 0.345,
+        "width": 0.2604,
+        "local_bounds": {
+          "min": [
+            -0.1302,
+            -0.345,
+            -0.345
+          ],
+          "max": [
+            0.1302,
+            0.345,
+            0.345
+          ],
+          "size": [
+            0.2604,
+            0.69,
+            0.69
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "bounds": {
+          "min": [
+            -0.9302,
+            0.0,
+            1.145
+          ],
+          "max": [
+            -0.6698,
+            0.69,
+            1.835
+          ],
+          "size": [
+            0.2604,
+            0.69,
+            0.69
+          ],
+          "center": [
+            -0.8,
+            0.345,
+            1.49
+          ]
+        },
+        "triangles": 10138
+      },
+      "Wheel_RL": {
+        "node": "Wheel_RL",
+        "node_path": "Body/Wheel_RL",
+        "godot_node_path": "Body/Wheel_RL",
+        "mesh": "Wheel_Left",
+        "axle": "rear",
+        "side": "left",
+        "translation": [
+          0.8,
+          0.345,
+          -1.49
+        ],
+        "rotation_quat_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "center": [
+          0.8,
+          0.345,
+          -1.49
+        ],
+        "radius": 0.345,
+        "width": 0.2604,
+        "local_bounds": {
+          "min": [
+            -0.1302,
+            -0.345,
+            -0.345
+          ],
+          "max": [
+            0.1302,
+            0.345,
+            0.345
+          ],
+          "size": [
+            0.2604,
+            0.69,
+            0.69
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "bounds": {
+          "min": [
+            0.6698,
+            0.0,
+            -1.835
+          ],
+          "max": [
+            0.9302,
+            0.69,
+            -1.145
+          ],
+          "size": [
+            0.2604,
+            0.69,
+            0.69
+          ],
+          "center": [
+            0.8,
+            0.345,
+            -1.49
+          ]
+        },
+        "triangles": 10138
+      },
+      "Wheel_RR": {
+        "node": "Wheel_RR",
+        "node_path": "Body/Wheel_RR",
+        "godot_node_path": "Body/Wheel_RR",
+        "mesh": "Wheel_Right",
+        "axle": "rear",
+        "side": "right",
+        "translation": [
+          -0.8,
+          0.345,
+          -1.49
+        ],
+        "rotation_quat_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "center": [
+          -0.8,
+          0.345,
+          -1.49
+        ],
+        "radius": 0.345,
+        "width": 0.2604,
+        "local_bounds": {
+          "min": [
+            -0.1302,
+            -0.345,
+            -0.345
+          ],
+          "max": [
+            0.1302,
+            0.345,
+            0.345
+          ],
+          "size": [
+            0.2604,
+            0.69,
+            0.69
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "bounds": {
+          "min": [
+            -0.9302,
+            0.0,
+            -1.835
+          ],
+          "max": [
+            -0.6698,
+            0.69,
+            -1.145
+          ],
+          "size": [
+            0.2604,
+            0.69,
+            0.69
+          ],
+          "center": [
+            -0.8,
+            0.345,
+            -1.49
+          ]
+        },
+        "triangles": 10138
+      }
+    },
+    "wheel_order": [
+      "Wheel_FL",
+      "Wheel_FR",
+      "Wheel_RL",
+      "Wheel_RR"
+    ],
+    "spare_wheel": null,
+    "steering_wheel": {
+      "node": "Steering_Wheel",
+      "node_path": "Body/Steering_Wheel",
+      "mesh": "Steering_Wheel",
+      "godot_node_path": "Body/Steering",
+      "godot_mesh_node_path": "Body/Steering/Steering",
+      "godot_note": "Godot 4.x default import wraps '_Wheel'-suffixed nodes in a VehicleWheel3D: the glTF node 'Steering_Wheel' becomes Node3D 'Body/Steering' (VehicleWheel3D) with child 'Body/Steering/Steering' (MeshInstance3D). With nodes/use_name_suffixes=false it stays 'Body/Steering_Wheel' (MeshInstance3D).",
+      "translation": [
+        -0.37,
+        0.8,
+        0.27
+      ],
+      "rotation_quat_xyzw": [
+        0.190809,
+        -0.0,
+        -0.0,
+        0.981627
+      ],
+      "center": [
+        -0.37,
+        0.8,
+        0.27
+      ],
+      "bounds": {
+        "min": [
+          -0.5715,
+          0.6125,
+          0.1842
+        ],
+        "max": [
+          -0.1685,
+          0.9875,
+          0.3558
+        ],
+        "size": [
+          0.403,
+          0.3751,
+          0.1715
+        ],
+        "center": [
+          -0.37,
+          0.8,
+          0.27
+        ]
+      },
+      "local_bounds": {
+        "min": [
+          -0.2015,
+          -0.2015,
+          -0.0235
+        ],
+        "max": [
+          0.2015,
+          0.2015,
+          0.04
+        ],
+        "size": [
+          0.403,
+          0.403,
+          0.0635
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.0082
+        ]
+      },
+      "diameter": 0.3751,
+      "x": -0.37,
+      "side": "right",
+      "side_rule": "front = +Z, so car right = -X; steering wheel x < 0 means right-hand drive",
+      "triangles": 1588
+    },
+    "paint_materials": [
+      "Paint_Blue"
+    ],
+    "paint_colors": {
+      "Paint_Blue": [
+        0.0075,
+        0.0423,
+        0.162,
+        1.0
+      ]
+    },
+    "paint_clearcoat": true,
+    "glass_materials": [
+      "Glass"
+    ],
+    "glass_alpha": {
+      "Glass": {
+        "alpha_mode": "BLEND",
+        "base_color": [
+          0.0052,
+          0.008,
+          0.0103,
+          0.42
+        ]
+      }
+    },
+    "emissive_lamp_materials": [
+      "LED_Red",
+      "LED",
+      "Lamp_Amber"
+    ],
+    "emissive_materials": [
+      "LED_Red",
+      "LED",
+      "Lamp_Amber",
+      "Screens"
+    ],
+    "lamp_materials": [
+      "Lens",
+      "Lens_Red",
+      "Lamp_Black",
+      "Lamp_Wall",
+      "Lamp_RedDark",
+      "LED_Red",
+      "LED",
+      "Lamp_Amber",
+      "Projector",
+      "Reflector"
+    ],
+    "materials": [
+      "Paint_Blue",
+      "Gap",
+      "Arch",
+      "Under",
+      "Seal",
+      "Plastic",
+      "Piano",
+      "Wiper",
+      "Handle_Cup",
+      "Glass",
+      "Frit",
+      "Chrome",
+      "Steel",
+      "Bolt",
+      "Cast",
+      "Exhaust",
+      "Chassis",
+      "Spring",
+      "Damper",
+      "Alloy",
+      "Alloy_Dark",
+      "Cap",
+      "Disc",
+      "Disc_Hat",
+      "Pad",
+      "Caliper_Grey",
+      "Dark",
+      "Tyre",
+      "Tread_Car",
+      "Sidewall",
+      "Lens",
+      "Lens_Red",
+      "Lamp_Black",
+      "Lamp_Wall",
+      "Lamp_RedDark",
+      "LED_Red",
+      "LED",
+      "Lamp_Amber",
+      "Projector",
+      "Reflector",
+      "Grille_Frame",
+      "Mesh_Square",
+      "Mirror",
+      "Mirror_Case",
+      "Plate",
+      "Plate_Back",
+      "Trim",
+      "Skin",
+      "Carpet",
+      "Headliner",
+      "Seat",
+      "Seat_Insert",
+      "Wood",
+      "Screens",
+      "Screen_Edge",
+      "Speaker",
+      "Belt",
+      "Belt_Red",
+      "Pedal"
+    ],
+    "material_count": 59,
+    "license_plate": {
+      "material": "Plate",
+      "mesh": "Body",
+      "mesh_index": 0,
+      "primitive_index": 36,
+      "triangles": 4,
+      "front": {
+        "present": true,
+        "center": [
+          0.0,
+          0.4044,
+          2.3741
+        ],
+        "width": 0.516,
+        "height": 0.1079,
+        "aspect": 4.782,
+        "normal": [
+          0.0,
+          -0.0402,
+          0.9992
+        ],
+        "triangles": 2,
+        "bounds": {
+          "min": [
+            -0.258,
+            0.3504,
+            2.3719
+          ],
+          "max": [
+            0.258,
+            0.4583,
+            2.3762
+          ],
+          "size": [
+            0.516,
+            0.1079,
+            0.0043
+          ],
+          "center": [
+            0.0,
+            0.4044,
+            2.3741
+          ]
+        },
+        "uv_u_along_viewer_right": 1.0,
+        "uv_v_down": 1.0,
+        "uv_upright": true,
+        "uv_rect": [
+          0.004,
+          0.006,
+          0.996,
+          0.494
+        ],
+        "atlas_cell": [
+          0.004,
+          0.006,
+          0.996,
+          0.494
+        ]
+      },
+      "rear": {
+        "present": true,
+        "center": [
+          0.0,
+          0.782,
+          -2.6052
+        ],
+        "width": 0.516,
+        "height": 0.0929,
+        "aspect": 5.557,
+        "normal": [
+          0.0,
+          -0.5107,
+          -0.8598
+        ],
+        "triangles": 2,
+        "bounds": {
+          "min": [
+            -0.258,
+            0.7356,
+            -2.6327
+          ],
+          "max": [
+            0.258,
+            0.8285,
+            -2.5776
+          ],
+          "size": [
+            0.516,
+            0.0929,
+            0.0552
+          ],
+          "center": [
+            0.0,
+            0.782,
+            -2.6052
+          ]
+        },
+        "uv_u_along_viewer_right": 1.0,
+        "uv_v_down": 1.0,
+        "uv_upright": true,
+        "uv_rect": [
+          0.004,
+          0.506,
+          0.996,
+          0.994
+        ],
+        "atlas_cell": [
+          0.004,
+          0.506,
+          0.996,
+          0.994
+        ]
+      },
+      "texture_image": "indian_plate_atlas",
+      "atlas_px": [
+        640,
+        248
+      ],
+      "back_material": "Plate_Back",
+      "back_primitive_index": 37,
+      "back_triangles": 88,
+      "text": "KA 01 MN 5520",
+      "kind": "private",
+      "front_text": "KA 01 MN 5520",
+      "rear_text": "KA 01 MN 5520",
+      "standalone_png": "res://assets/plates/ka_01_mn_5520.png",
+      "standalone_png_path": "assets/plates/ka_01_mn_5520.png"
+    },
+    "triangles": {
+      "total": 137812,
+      "by_node": {
+        "Body": 95672,
+        "Wheel_FR": 10138,
+        "Wheel_FL": 10138,
+        "Wheel_RR": 10138,
+        "Wheel_RL": 10138,
+        "Steering_Wheel": 1588
+      },
+      "by_mesh": {
+        "Body": 95672,
+        "Wheel_Right": 10138,
+        "Steering_Wheel": 1588,
+        "Wheel_Left": 10138
+      }
+    },
+    "mesh_count": 4,
+    "primitive_count": 73,
+    "image_count": 19,
+    "extensions_used": [
+      "KHR_materials_clearcoat"
+    ],
+    "modifications": [
+      "Mirrored across the YZ plane from LHD to RHD (positions x -> -x, normals x -> -x, tangents (-x,y,z,-w), triangle winding reversed, node translation x -> -x, node rotation (x,y,z,w) -> (x,-y,-z,w)); no negative scale.",
+      "Swapped Left/Right wheel node names (Wheel_FL <-> Wheel_FR, Wheel_RL <-> Wheel_RR) so left stays +X with front = +Z.",
+      "Baked wheel handedness: left wheels (Wheel_FL, Wheel_RL) reference separate YZ-mirrored left-wheel meshes, so all four wheel nodes have identity rotation, the rim faces outboard on both sides and every wheel spins the same way about +X.",
+      "Replaced license-plate texture with rendered Indian HSRP-style atlas and rebuilt Plate primitive UVs for readable 'KA 01 MN 5520' (private) front and rear.",
+      "Mirrored Screens primitive UVs (u -> 1-u) so dashboard displays stay readable.",
+      "Renamed scene to the vehicle id; refreshed asset copyright/extras metadata."
+    ],
+    "accessory_removal": {
+      "performed": false,
+      "rules": [],
+      "labels": [],
+      "removed_triangles": 0,
+      "removed_components": [],
+      "removed_primitives": []
+    },
+    "checks": {
+      "normal_winding_agreement": 1.0,
+      "source_normal_winding_agreement": 1.0,
+      "signed_volume_body_m3": 6.5728,
+      "source_signed_volume_body_m3": 6.5728,
+      "steering_wheel_x": -0.37,
+      "wheel_x": {
+        "Wheel_FL": 0.8,
+        "Wheel_FR": -0.8,
+        "Wheel_RL": 0.8,
+        "Wheel_RR": -0.8
+      },
+      "plate_uv_upright": true,
+      "steering_wheel_center_x": -0.37,
+      "wheel_rotations_identity": true,
+      "signed_volume_body": 6.5728,
+      "source_signed_volume_body": 6.5728,
+      "ok": true
+    }
+  },
+  "sport_sedan": {
+    "id": "sport_sedan",
+    "category": "traffic",
+    "display_name": "Sport Sedan Taxi",
+    "note": "NPC taxi with yellow commercial plate.",
+    "file": "assets/traffic_vehicles/sport_sedan.glb",
+    "res_path": "res://assets/traffic_vehicles/sport_sedan.glb",
+    "file_size_bytes": 4454432,
+    "file_size_mb": 4.25,
+    "source": {
+      "name": "sport-sedan",
+      "title": "Sport Sedan",
+      "author": "Vinish.Dev",
+      "license": "CC BY 4.0, Vinish.Dev",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "url": "https://models.vinish.dev/realistic-cars/sport-sedan.glb",
+      "page": "https://vinish.dev/free-3d-models/realistic-cars",
+      "copyright": "\"Sport Sedan\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+      "sha256": "f17f4ab1b646743e5593266262b447744ea82aaf096d8a24863b1010bab6d7bf"
+    },
+    "mirrored": true,
+    "rhd": true,
+    "steering_side": "right",
+    "front_gltf": "+Z",
+    "front_godot": "+Z",
+    "godot": {
+      "import_axes": "Godot 4's glTF importer keeps glTF axes 1:1 (right-handed, +Y up, +Z toward the viewer; no axis swap, no mirror, no extra rotation). The source cars and these RHD conversions have their nose at +Z, so in Godot the nose also points along +Z. Godot's own forward for cameras and Node3D.look_at is -Z, so the model is 'backwards' relative to Godot's -Z convention: rotate PI about Y to get -Z forward, or drive along the +Z basis vector. With front = +Z, the car's left side is +X and its right side is -X; the driver (steering wheel) sits at -X (right-hand drive).",
+      "front": "+Z",
+      "left": "+X",
+      "right": "-X",
+      "up": "+Y",
+      "driver_side": "-X (right-hand drive)",
+      "forward_convention": "-Z is Godot's native forward; model nose is +Z (rotate PI about Y for -Z forward)",
+      "root_node": "sport_sedan",
+      "root_class": "Node3D",
+      "body_node": "Body",
+      "body_class": "MeshInstance3D",
+      "gltf_node_paths": {
+        "body": "Body",
+        "wheels": {
+          "Wheel_FL": "Body/Wheel_FL",
+          "Wheel_FR": "Body/Wheel_FR",
+          "Wheel_RL": "Body/Wheel_RL",
+          "Wheel_RR": "Body/Wheel_RR"
+        },
+        "steering_wheel": "Body/Steering_Wheel",
+        "spare_wheel": null
+      },
+      "imported_node_paths": {
+        "body": "Body",
+        "wheels": {
+          "Wheel_FL": "Body/Wheel_FL",
+          "Wheel_FR": "Body/Wheel_FR",
+          "Wheel_RL": "Body/Wheel_RL",
+          "Wheel_RR": "Body/Wheel_RR"
+        },
+        "steering_wheel": {
+          "path": "Body/Steering",
+          "class": "VehicleWheel3D",
+          "mesh_child_path": "Body/Steering/Steering",
+          "mesh_child_class": "MeshInstance3D"
+        },
+        "spare_wheel": null
+      },
+      "wheel_suffix_import_quirk": "Godot 4.x's scene importer treats node names ending in '_Wheel' / '-Wheel' (case-insensitive) as a VehicleWheel3D import hint: the glTF node 'Steering_Wheel' imports as a VehicleWheel3D named 'Steering' with a child MeshInstance3D also named 'Steering' (likewise 'Spare_Wheel' -> 'Spare'). Wheel_FL/FR/RL/RR do not end in '_Wheel' and import as plain MeshInstance3D nodes. Use godot.imported_node_paths below, call find_child('Steering', true, false), or set 'nodes/use_name_suffixes=false' in the .glb.import file (or Project Settings > Importer Defaults) to keep a plain MeshInstance3D named 'Steering_Wheel'."
+    },
+    "bounds": {
+      "min": [
+        -1.0526,
+        0.0,
+        -2.4791
+      ],
+      "max": [
+        1.0526,
+        1.4531,
+        2.3318
+      ],
+      "size": [
+        2.1052,
+        1.4531,
+        4.8109
+      ],
+      "center": [
+        0.0,
+        0.7266,
+        -0.0736
+      ]
+    },
+    "body_bounds": {
+      "min": [
+        -1.0526,
+        0.1,
+        -2.4791
+      ],
+      "max": [
+        1.0526,
+        1.4531,
+        2.3318
+      ],
+      "size": [
+        2.1052,
+        1.3531,
+        4.8109
+      ],
+      "center": [
+        0.0,
+        0.7766,
+        -0.0736
+      ]
+    },
+    "dimensions": {
+      "length": 4.8109,
+      "width": 2.1052,
+      "height": 1.4531
+    },
+    "source_bounds": {
+      "min": [
+        -1.0526,
+        0.0,
+        -2.4791
+      ],
+      "max": [
+        1.0526,
+        1.4531,
+        2.3318
+      ],
+      "size": [
+        2.1052,
+        1.4531,
+        4.8109
+      ],
+      "center": [
+        0.0,
+        0.7266,
+        -0.0736
+      ]
+    },
+    "source_body_bounds": {
+      "min": [
+        -1.0526,
+        0.1,
+        -2.4791
+      ],
+      "max": [
+        1.0526,
+        1.4531,
+        2.3318
+      ],
+      "size": [
+        2.1052,
+        1.3531,
+        4.8109
+      ],
+      "center": [
+        0.0,
+        0.7766,
+        -0.0736
+      ]
+    },
+    "wheelbase": 2.86,
+    "track_front": 1.6,
+    "track_rear": 1.6,
+    "wheel_radius": 0.345,
+    "wheels": {
+      "Wheel_FL": {
+        "node": "Wheel_FL",
+        "node_path": "Body/Wheel_FL",
+        "godot_node_path": "Body/Wheel_FL",
+        "mesh": "Wheel_Left",
+        "axle": "front",
+        "side": "left",
+        "translation": [
+          0.8,
+          0.345,
+          1.43
+        ],
+        "rotation_quat_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "center": [
+          0.8,
+          0.345,
+          1.43
+        ],
+        "radius": 0.345,
+        "width": 0.2804,
+        "local_bounds": {
+          "min": [
+            -0.1402,
+            -0.345,
+            -0.345
+          ],
+          "max": [
+            0.1402,
+            0.345,
+            0.345
+          ],
+          "size": [
+            0.2804,
+            0.69,
+            0.69
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "bounds": {
+          "min": [
+            0.6598,
+            0.0,
+            1.085
+          ],
+          "max": [
+            0.9402,
+            0.69,
+            1.775
+          ],
+          "size": [
+            0.2804,
+            0.69,
+            0.69
+          ],
+          "center": [
+            0.8,
+            0.345,
+            1.43
+          ]
+        },
+        "triangles": 10892
+      },
+      "Wheel_FR": {
+        "node": "Wheel_FR",
+        "node_path": "Body/Wheel_FR",
+        "godot_node_path": "Body/Wheel_FR",
+        "mesh": "Wheel_Right",
+        "axle": "front",
+        "side": "right",
+        "translation": [
+          -0.8,
+          0.345,
+          1.43
+        ],
+        "rotation_quat_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "center": [
+          -0.8,
+          0.345,
+          1.43
+        ],
+        "radius": 0.345,
+        "width": 0.2804,
+        "local_bounds": {
+          "min": [
+            -0.1402,
+            -0.345,
+            -0.345
+          ],
+          "max": [
+            0.1402,
+            0.345,
+            0.345
+          ],
+          "size": [
+            0.2804,
+            0.69,
+            0.69
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "bounds": {
+          "min": [
+            -0.9402,
+            0.0,
+            1.085
+          ],
+          "max": [
+            -0.6598,
+            0.69,
+            1.775
+          ],
+          "size": [
+            0.2804,
+            0.69,
+            0.69
+          ],
+          "center": [
+            -0.8,
+            0.345,
+            1.43
+          ]
+        },
+        "triangles": 10892
+      },
+      "Wheel_RL": {
+        "node": "Wheel_RL",
+        "node_path": "Body/Wheel_RL",
+        "godot_node_path": "Body/Wheel_RL",
+        "mesh": "Wheel_Left",
+        "axle": "rear",
+        "side": "left",
+        "translation": [
+          0.8,
+          0.345,
+          -1.43
+        ],
+        "rotation_quat_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "center": [
+          0.8,
+          0.345,
+          -1.43
+        ],
+        "radius": 0.345,
+        "width": 0.2804,
+        "local_bounds": {
+          "min": [
+            -0.1402,
+            -0.345,
+            -0.345
+          ],
+          "max": [
+            0.1402,
+            0.345,
+            0.345
+          ],
+          "size": [
+            0.2804,
+            0.69,
+            0.69
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "bounds": {
+          "min": [
+            0.6598,
+            0.0,
+            -1.775
+          ],
+          "max": [
+            0.9402,
+            0.69,
+            -1.085
+          ],
+          "size": [
+            0.2804,
+            0.69,
+            0.69
+          ],
+          "center": [
+            0.8,
+            0.345,
+            -1.43
+          ]
+        },
+        "triangles": 10892
+      },
+      "Wheel_RR": {
+        "node": "Wheel_RR",
+        "node_path": "Body/Wheel_RR",
+        "godot_node_path": "Body/Wheel_RR",
+        "mesh": "Wheel_Right",
+        "axle": "rear",
+        "side": "right",
+        "translation": [
+          -0.8,
+          0.345,
+          -1.43
+        ],
+        "rotation_quat_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "center": [
+          -0.8,
+          0.345,
+          -1.43
+        ],
+        "radius": 0.345,
+        "width": 0.2804,
+        "local_bounds": {
+          "min": [
+            -0.1402,
+            -0.345,
+            -0.345
+          ],
+          "max": [
+            0.1402,
+            0.345,
+            0.345
+          ],
+          "size": [
+            0.2804,
+            0.69,
+            0.69
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "bounds": {
+          "min": [
+            -0.9402,
+            0.0,
+            -1.775
+          ],
+          "max": [
+            -0.6598,
+            0.69,
+            -1.085
+          ],
+          "size": [
+            0.2804,
+            0.69,
+            0.69
+          ],
+          "center": [
+            -0.8,
+            0.345,
+            -1.43
+          ]
+        },
+        "triangles": 10892
+      }
+    },
+    "wheel_order": [
+      "Wheel_FL",
+      "Wheel_FR",
+      "Wheel_RL",
+      "Wheel_RR"
+    ],
+    "spare_wheel": null,
+    "steering_wheel": {
+      "node": "Steering_Wheel",
+      "node_path": "Body/Steering_Wheel",
+      "mesh": "Steering_Wheel",
+      "godot_node_path": "Body/Steering",
+      "godot_mesh_node_path": "Body/Steering/Steering",
+      "godot_note": "Godot 4.x default import wraps '_Wheel'-suffixed nodes in a VehicleWheel3D: the glTF node 'Steering_Wheel' becomes Node3D 'Body/Steering' (VehicleWheel3D) with child 'Body/Steering/Steering' (MeshInstance3D). With nodes/use_name_suffixes=false it stays 'Body/Steering_Wheel' (MeshInstance3D).",
+      "translation": [
+        -0.36,
+        0.77,
+        0.25
+      ],
+      "rotation_quat_xyzw": [
+        0.190809,
+        -0.0,
+        -0.0,
+        0.981627
+      ],
+      "center": [
+        -0.36,
+        0.7795,
+        0.2553
+      ],
+      "bounds": {
+        "min": [
+          -0.5565,
+          0.606,
+          0.1766
+        ],
+        "max": [
+          -0.1635,
+          0.9529,
+          0.3339
+        ],
+        "size": [
+          0.393,
+          0.3469,
+          0.1572
+        ],
+        "center": [
+          -0.36,
+          0.7795,
+          0.2553
+        ]
+      },
+      "local_bounds": {
+        "min": [
+          -0.1965,
+          -0.1749,
+          -0.0235
+        ],
+        "max": [
+          0.1965,
+          0.1965,
+          0.04
+        ],
+        "size": [
+          0.393,
+          0.3714,
+          0.0635
+        ],
+        "center": [
+          0.0,
+          0.0108,
+          0.0082
+        ]
+      },
+      "diameter": 0.3469,
+      "x": -0.36,
+      "side": "right",
+      "side_rule": "front = +Z, so car right = -X; steering wheel x < 0 means right-hand drive",
+      "triangles": 1588
+    },
+    "paint_materials": [
+      "Paint_Grey"
+    ],
+    "paint_colors": {
+      "Paint_Grey": [
+        0.0685,
+        0.0782,
+        0.0908,
+        1.0
+      ]
+    },
+    "paint_clearcoat": true,
+    "glass_materials": [
+      "Glass"
+    ],
+    "glass_alpha": {
+      "Glass": {
+        "alpha_mode": "BLEND",
+        "base_color": [
+          0.0052,
+          0.008,
+          0.0103,
+          0.42
+        ]
+      }
+    },
+    "emissive_lamp_materials": [
+      "LED_Red",
+      "LED",
+      "Lamp_Amber"
+    ],
+    "emissive_materials": [
+      "LED_Red",
+      "LED",
+      "Lamp_Amber",
+      "Screens"
+    ],
+    "lamp_materials": [
+      "Lens",
+      "Lens_Smoke",
+      "Lamp_Black",
+      "Lamp_Wall",
+      "Lamp_RedDark",
+      "LED_Red",
+      "LED",
+      "Lamp_Amber",
+      "Projector",
+      "Reflector"
+    ],
+    "materials": [
+      "Paint_Grey",
+      "Gap",
+      "Arch",
+      "Under",
+      "Seal",
+      "Plastic",
+      "Piano",
+      "Wiper",
+      "Handle_Cup",
+      "Glass",
+      "Frit",
+      "Chrome",
+      "Steel",
+      "Bolt",
+      "Cast",
+      "Exhaust",
+      "Chassis",
+      "Spring",
+      "Damper",
+      "Alloy_Dark",
+      "Alloy_Black",
+      "Cap",
+      "Disc",
+      "Disc_Hat",
+      "Pad",
+      "Caliper_Red",
+      "Dark",
+      "Tyre",
+      "Tread_Sport",
+      "Sidewall",
+      "Lens",
+      "Lens_Smoke",
+      "Lamp_Black",
+      "Lamp_Wall",
+      "Lamp_RedDark",
+      "LED_Red",
+      "LED",
+      "Lamp_Amber",
+      "Projector",
+      "Reflector",
+      "Grille_Frame",
+      "Mesh_Hex",
+      "Carbon",
+      "Mirror",
+      "Mirror_Case",
+      "Plate",
+      "Plate_Back",
+      "Trim",
+      "Skin",
+      "Carpet",
+      "Headliner_Dark",
+      "Seat",
+      "Seat_Insert_Red",
+      "Screens",
+      "Screen_Edge",
+      "Speaker",
+      "Belt",
+      "Belt_Red",
+      "Pedal"
+    ],
+    "material_count": 59,
+    "license_plate": {
+      "material": "Plate",
+      "mesh": "Body",
+      "mesh_index": 0,
+      "primitive_index": 38,
+      "triangles": 4,
+      "front": {
+        "present": true,
+        "center": [
+          0.0,
+          0.3843,
+          2.3295
+        ],
+        "width": 0.516,
+        "height": 0.1079,
+        "aspect": 4.782,
+        "normal": [
+          0.0,
+          -0.0426,
+          0.9991
+        ],
+        "triangles": 2,
+        "bounds": {
+          "min": [
+            -0.258,
+            0.3304,
+            2.3272
+          ],
+          "max": [
+            0.258,
+            0.4383,
+            2.3318
+          ],
+          "size": [
+            0.516,
+            0.1079,
+            0.0046
+          ],
+          "center": [
+            0.0,
+            0.3843,
+            2.3295
+          ]
+        },
+        "uv_u_along_viewer_right": 1.0,
+        "uv_v_down": 1.0,
+        "uv_upright": true,
+        "uv_rect": [
+          0.004,
+          0.006,
+          0.996,
+          0.494
+        ],
+        "atlas_cell": [
+          0.004,
+          0.006,
+          0.996,
+          0.494
+        ]
+      },
+      "rear": {
+        "present": true,
+        "center": [
+          0.0,
+          0.7673,
+          -2.4524
+        ],
+        "width": 0.516,
+        "height": 0.094,
+        "aspect": 5.488,
+        "normal": [
+          0.0,
+          -0.4919,
+          -0.8707
+        ],
+        "triangles": 2,
+        "bounds": {
+          "min": [
+            -0.258,
+            0.7203,
+            -2.4789
+          ],
+          "max": [
+            0.258,
+            0.8143,
+            -2.4258
+          ],
+          "size": [
+            0.516,
+            0.094,
+            0.0531
+          ],
+          "center": [
+            0.0,
+            0.7673,
+            -2.4524
+          ]
+        },
+        "uv_u_along_viewer_right": 1.0,
+        "uv_v_down": 1.0,
+        "uv_upright": true,
+        "uv_rect": [
+          0.004,
+          0.506,
+          0.996,
+          0.994
+        ],
+        "atlas_cell": [
+          0.004,
+          0.506,
+          0.996,
+          0.994
+        ]
+      },
+      "texture_image": "indian_plate_atlas",
+      "atlas_px": [
+        640,
+        250
+      ],
+      "back_material": "Plate_Back",
+      "back_primitive_index": 39,
+      "back_triangles": 88,
+      "text": "KA 53 AC 4521",
+      "kind": "commercial",
+      "front_text": "KA 53 AC 4521",
+      "rear_text": "KA 53 AC 4521",
+      "standalone_png": "res://assets/plates/ka_53_ac_4521.png",
+      "standalone_png_path": "assets/plates/ka_53_ac_4521.png"
+    },
+    "triangles": {
+      "total": 143045,
+      "by_node": {
+        "Body": 97889,
+        "Wheel_FR": 10892,
+        "Wheel_FL": 10892,
+        "Wheel_RR": 10892,
+        "Wheel_RL": 10892,
+        "Steering_Wheel": 1588
+      },
+      "by_mesh": {
+        "Body": 97889,
+        "Wheel_Right": 10892,
+        "Steering_Wheel": 1588,
+        "Wheel_Left": 10892
+      }
+    },
+    "mesh_count": 4,
+    "primitive_count": 74,
+    "image_count": 19,
+    "extensions_used": [
+      "KHR_materials_clearcoat"
+    ],
+    "modifications": [
+      "Mirrored across the YZ plane from LHD to RHD (positions x -> -x, normals x -> -x, tangents (-x,y,z,-w), triangle winding reversed, node translation x -> -x, node rotation (x,y,z,w) -> (x,-y,-z,w)); no negative scale.",
+      "Swapped Left/Right wheel node names (Wheel_FL <-> Wheel_FR, Wheel_RL <-> Wheel_RR) so left stays +X with front = +Z.",
+      "Baked wheel handedness: left wheels (Wheel_FL, Wheel_RL) reference separate YZ-mirrored left-wheel meshes, so all four wheel nodes have identity rotation, the rim faces outboard on both sides and every wheel spins the same way about +X.",
+      "Replaced license-plate texture with rendered Indian HSRP-style atlas and rebuilt Plate primitive UVs for readable 'KA 53 AC 4521' (commercial) front and rear.",
+      "Mirrored Screens primitive UVs (u -> 1-u) so dashboard displays stay readable.",
+      "Renamed scene to the vehicle id; refreshed asset copyright/extras metadata."
+    ],
+    "accessory_removal": {
+      "performed": false,
+      "rules": [],
+      "labels": [],
+      "removed_triangles": 0,
+      "removed_components": [],
+      "removed_primitives": []
+    },
+    "checks": {
+      "normal_winding_agreement": 1.0,
+      "source_normal_winding_agreement": 1.0,
+      "signed_volume_body_m3": 6.353,
+      "source_signed_volume_body_m3": 6.353,
+      "steering_wheel_x": -0.36,
+      "wheel_x": {
+        "Wheel_FL": 0.8,
+        "Wheel_FR": -0.8,
+        "Wheel_RL": 0.8,
+        "Wheel_RR": -0.8
+      },
+      "plate_uv_upright": true,
+      "steering_wheel_center_x": -0.36,
+      "wheel_rotations_identity": true,
+      "signed_volume_body": 6.353,
+      "source_signed_volume_body": 6.353,
+      "ok": true
+    }
+  },
+  "grand_tourer": {
+    "id": "grand_tourer",
+    "category": "traffic",
+    "display_name": "Grand Tourer",
+    "note": "NPC traffic coupe.",
+    "file": "assets/traffic_vehicles/grand_tourer.glb",
+    "res_path": "res://assets/traffic_vehicles/grand_tourer.glb",
+    "file_size_bytes": 4754048,
+    "file_size_mb": 4.53,
+    "source": {
+      "name": "grand-tourer",
+      "title": "Grand Tourer",
+      "author": "Vinish.Dev",
+      "license": "CC BY 4.0, Vinish.Dev",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "url": "https://models.vinish.dev/realistic-cars/grand-tourer.glb",
+      "page": "https://vinish.dev/free-3d-models/realistic-cars",
+      "copyright": "\"Grand Tourer\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+      "sha256": "7998bce260ca45c5f0a5a9eea5ceb06c76c0f61399e1e2394c4dcaca0383c9c4"
+    },
+    "mirrored": true,
+    "rhd": true,
+    "steering_side": "right",
+    "front_gltf": "+Z",
+    "front_godot": "+Z",
+    "godot": {
+      "import_axes": "Godot 4's glTF importer keeps glTF axes 1:1 (right-handed, +Y up, +Z toward the viewer; no axis swap, no mirror, no extra rotation). The source cars and these RHD conversions have their nose at +Z, so in Godot the nose also points along +Z. Godot's own forward for cameras and Node3D.look_at is -Z, so the model is 'backwards' relative to Godot's -Z convention: rotate PI about Y to get -Z forward, or drive along the +Z basis vector. With front = +Z, the car's left side is +X and its right side is -X; the driver (steering wheel) sits at -X (right-hand drive).",
+      "front": "+Z",
+      "left": "+X",
+      "right": "-X",
+      "up": "+Y",
+      "driver_side": "-X (right-hand drive)",
+      "forward_convention": "-Z is Godot's native forward; model nose is +Z (rotate PI about Y for -Z forward)",
+      "root_node": "grand_tourer",
+      "root_class": "Node3D",
+      "body_node": "Body",
+      "body_class": "MeshInstance3D",
+      "gltf_node_paths": {
+        "body": "Body",
+        "wheels": {
+          "Wheel_FL": "Body/Wheel_FL",
+          "Wheel_FR": "Body/Wheel_FR",
+          "Wheel_RL": "Body/Wheel_RL",
+          "Wheel_RR": "Body/Wheel_RR"
+        },
+        "steering_wheel": "Body/Steering_Wheel",
+        "spare_wheel": null
+      },
+      "imported_node_paths": {
+        "body": "Body",
+        "wheels": {
+          "Wheel_FL": "Body/Wheel_FL",
+          "Wheel_FR": "Body/Wheel_FR",
+          "Wheel_RL": "Body/Wheel_RL",
+          "Wheel_RR": "Body/Wheel_RR"
+        },
+        "steering_wheel": {
+          "path": "Body/Steering",
+          "class": "VehicleWheel3D",
+          "mesh_child_path": "Body/Steering/Steering",
+          "mesh_child_class": "MeshInstance3D"
+        },
+        "spare_wheel": null
+      },
+      "wheel_suffix_import_quirk": "Godot 4.x's scene importer treats node names ending in '_Wheel' / '-Wheel' (case-insensitive) as a VehicleWheel3D import hint: the glTF node 'Steering_Wheel' imports as a VehicleWheel3D named 'Steering' with a child MeshInstance3D also named 'Steering' (likewise 'Spare_Wheel' -> 'Spare'). Wheel_FL/FR/RL/RR do not end in '_Wheel' and import as plain MeshInstance3D nodes. Use godot.imported_node_paths below, call find_child('Steering', true, false), or set 'nodes/use_name_suffixes=false' in the .glb.import file (or Project Settings > Importer Defaults) to keep a plain MeshInstance3D named 'Steering_Wheel'."
+    },
+    "bounds": {
+      "min": [
+        -1.0376,
+        -0.0,
+        -2.4272
+      ],
+      "max": [
+        1.0376,
+        1.3268,
+        2.3556
+      ],
+      "size": [
+        2.0752,
+        1.3268,
+        4.7828
+      ],
+      "center": [
+        0.0,
+        0.6634,
+        -0.0358
+      ]
+    },
+    "body_bounds": {
+      "min": [
+        -1.0376,
+        0.095,
+        -2.4272
+      ],
+      "max": [
+        1.0376,
+        1.3268,
+        2.3556
+      ],
+      "size": [
+        2.0752,
+        1.2318,
+        4.7828
+      ],
+      "center": [
+        0.0,
+        0.7109,
+        -0.0358
+      ]
+    },
+    "dimensions": {
+      "length": 4.7828,
+      "width": 2.0752,
+      "height": 1.3268
+    },
+    "source_bounds": {
+      "min": [
+        -1.0376,
+        -0.0,
+        -2.4272
+      ],
+      "max": [
+        1.0376,
+        1.3268,
+        2.3556
+      ],
+      "size": [
+        2.0752,
+        1.3268,
+        4.7828
+      ],
+      "center": [
+        0.0,
+        0.6634,
+        -0.0358
+      ]
+    },
+    "source_body_bounds": {
+      "min": [
+        -1.0376,
+        0.095,
+        -2.4272
+      ],
+      "max": [
+        1.0376,
+        1.3268,
+        2.3556
+      ],
+      "size": [
+        2.0752,
+        1.2318,
+        4.7828
+      ],
+      "center": [
+        0.0,
+        0.7109,
+        -0.0358
+      ]
+    },
+    "wheelbase": 2.8,
+    "track_front": 1.58,
+    "track_rear": 1.6,
+    "wheel_radius": 0.3575,
+    "wheels": {
+      "Wheel_FL": {
+        "node": "Wheel_FL",
+        "node_path": "Body/Wheel_FL",
+        "godot_node_path": "Body/Wheel_FL",
+        "mesh": "Wheel_Front_Left",
+        "axle": "front",
+        "side": "left",
+        "translation": [
+          0.79,
+          0.355,
+          1.46
+        ],
+        "rotation_quat_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "center": [
+          0.79,
+          0.355,
+          1.46
+        ],
+        "radius": 0.355,
+        "width": 0.2804,
+        "local_bounds": {
+          "min": [
+            -0.1402,
+            -0.355,
+            -0.355
+          ],
+          "max": [
+            0.1402,
+            0.355,
+            0.355
+          ],
+          "size": [
+            0.2804,
+            0.71,
+            0.71
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "bounds": {
+          "min": [
+            0.6498,
+            0.0,
+            1.105
+          ],
+          "max": [
+            0.9302,
+            0.71,
+            1.815
+          ],
+          "size": [
+            0.2804,
+            0.71,
+            0.71
+          ],
+          "center": [
+            0.79,
+            0.355,
+            1.46
+          ]
+        },
+        "triangles": 10835
+      },
+      "Wheel_FR": {
+        "node": "Wheel_FR",
+        "node_path": "Body/Wheel_FR",
+        "godot_node_path": "Body/Wheel_FR",
+        "mesh": "Wheel_Front_Right",
+        "axle": "front",
+        "side": "right",
+        "translation": [
+          -0.79,
+          0.355,
+          1.46
+        ],
+        "rotation_quat_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "center": [
+          -0.79,
+          0.355,
+          1.46
+        ],
+        "radius": 0.355,
+        "width": 0.2804,
+        "local_bounds": {
+          "min": [
+            -0.1402,
+            -0.355,
+            -0.355
+          ],
+          "max": [
+            0.1402,
+            0.355,
+            0.355
+          ],
+          "size": [
+            0.2804,
+            0.71,
+            0.71
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "bounds": {
+          "min": [
+            -0.9302,
+            0.0,
+            1.105
+          ],
+          "max": [
+            -0.6498,
+            0.71,
+            1.815
+          ],
+          "size": [
+            0.2804,
+            0.71,
+            0.71
+          ],
+          "center": [
+            -0.79,
+            0.355,
+            1.46
+          ]
+        },
+        "triangles": 10835
+      },
+      "Wheel_RL": {
+        "node": "Wheel_RL",
+        "node_path": "Body/Wheel_RL",
+        "godot_node_path": "Body/Wheel_RL",
+        "mesh": "Wheel_Rear_Left",
+        "axle": "rear",
+        "side": "left",
+        "translation": [
+          0.8,
+          0.36,
+          -1.34
+        ],
+        "rotation_quat_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "center": [
+          0.8,
+          0.36,
+          -1.34
+        ],
+        "radius": 0.36,
+        "width": 0.3154,
+        "local_bounds": {
+          "min": [
+            -0.1577,
+            -0.36,
+            -0.36
+          ],
+          "max": [
+            0.1577,
+            0.36,
+            0.36
+          ],
+          "size": [
+            0.3154,
+            0.72,
+            0.72
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "bounds": {
+          "min": [
+            0.6423,
+            -0.0,
+            -1.7
+          ],
+          "max": [
+            0.9577,
+            0.72,
+            -0.98
+          ],
+          "size": [
+            0.3154,
+            0.72,
+            0.72
+          ],
+          "center": [
+            0.8,
+            0.36,
+            -1.34
+          ]
+        },
+        "triangles": 10841
+      },
+      "Wheel_RR": {
+        "node": "Wheel_RR",
+        "node_path": "Body/Wheel_RR",
+        "godot_node_path": "Body/Wheel_RR",
+        "mesh": "Wheel_Rear_Right",
+        "axle": "rear",
+        "side": "right",
+        "translation": [
+          -0.8,
+          0.36,
+          -1.34
+        ],
+        "rotation_quat_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "center": [
+          -0.8,
+          0.36,
+          -1.34
+        ],
+        "radius": 0.36,
+        "width": 0.3154,
+        "local_bounds": {
+          "min": [
+            -0.1577,
+            -0.36,
+            -0.36
+          ],
+          "max": [
+            0.1577,
+            0.36,
+            0.36
+          ],
+          "size": [
+            0.3154,
+            0.72,
+            0.72
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "bounds": {
+          "min": [
+            -0.9577,
+            -0.0,
+            -1.7
+          ],
+          "max": [
+            -0.6423,
+            0.72,
+            -0.98
+          ],
+          "size": [
+            0.3154,
+            0.72,
+            0.72
+          ],
+          "center": [
+            -0.8,
+            0.36,
+            -1.34
+          ]
+        },
+        "triangles": 10841
+      }
+    },
+    "wheel_order": [
+      "Wheel_FL",
+      "Wheel_FR",
+      "Wheel_RL",
+      "Wheel_RR"
+    ],
+    "spare_wheel": null,
+    "steering_wheel": {
+      "node": "Steering_Wheel",
+      "node_path": "Body/Steering_Wheel",
+      "mesh": "Steering_Wheel",
+      "godot_node_path": "Body/Steering",
+      "godot_mesh_node_path": "Body/Steering/Steering",
+      "godot_note": "Godot 4.x default import wraps '_Wheel'-suffixed nodes in a VehicleWheel3D: the glTF node 'Steering_Wheel' becomes Node3D 'Body/Steering' (VehicleWheel3D) with child 'Body/Steering/Steering' (MeshInstance3D). With nodes/use_name_suffixes=false it stays 'Body/Steering_Wheel' (MeshInstance3D).",
+      "translation": [
+        -0.36,
+        0.73,
+        0.17
+      ],
+      "rotation_quat_xyzw": [
+        0.173648,
+        -0.0,
+        -0.0,
+        0.984808
+      ],
+      "center": [
+        -0.36,
+        0.73,
+        0.17
+      ],
+      "bounds": {
+        "min": [
+          -0.5545,
+          0.5469,
+          0.0926
+        ],
+        "max": [
+          -0.1655,
+          0.9131,
+          0.2474
+        ],
+        "size": [
+          0.389,
+          0.3663,
+          0.1547
+        ],
+        "center": [
+          -0.36,
+          0.73,
+          0.17
+        ]
+      },
+      "local_bounds": {
+        "min": [
+          -0.1945,
+          -0.1945,
+          -0.0235
+        ],
+        "max": [
+          0.1945,
+          0.1945,
+          0.04
+        ],
+        "size": [
+          0.389,
+          0.389,
+          0.0635
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.0082
+        ]
+      },
+      "diameter": 0.3663,
+      "x": -0.36,
+      "side": "right",
+      "side_rule": "front = +Z, so car right = -X; steering wheel x < 0 means right-hand drive",
+      "triangles": 1588
+    },
+    "paint_materials": [
+      "Paint_Maroon"
+    ],
+    "paint_colors": {
+      "Paint_Maroon": [
+        0.0685,
+        0.0048,
+        0.0116,
+        1.0
+      ]
+    },
+    "paint_clearcoat": true,
+    "glass_materials": [
+      "Glass"
+    ],
+    "glass_alpha": {
+      "Glass": {
+        "alpha_mode": "BLEND",
+        "base_color": [
+          0.0052,
+          0.008,
+          0.0103,
+          0.42
+        ]
+      }
+    },
+    "emissive_lamp_materials": [
+      "LED_Red",
+      "LED",
+      "Lamp_Amber"
+    ],
+    "emissive_materials": [
+      "LED_Red",
+      "LED",
+      "Lamp_Amber",
+      "Screens"
+    ],
+    "lamp_materials": [
+      "Lens",
+      "Lens_Red",
+      "Lamp_Black",
+      "Lamp_Wall",
+      "Lamp_RedDark",
+      "LED_Red",
+      "LED",
+      "Lamp_Amber",
+      "Projector",
+      "Reflector"
+    ],
+    "materials": [
+      "Paint_Maroon",
+      "Gap",
+      "Arch",
+      "Under",
+      "Seal",
+      "Plastic",
+      "Piano",
+      "Wiper",
+      "Glass",
+      "Frit",
+      "Chrome",
+      "Steel",
+      "Bolt",
+      "Cast",
+      "Exhaust",
+      "Chassis",
+      "Spring",
+      "Damper",
+      "Alloy_Dark",
+      "Alloy_Gun",
+      "Cap",
+      "Disc",
+      "Disc_Hat",
+      "Pad",
+      "Caliper_Black",
+      "Dark",
+      "Tyre",
+      "Tread_Sport",
+      "Sidewall",
+      "Lens",
+      "Lens_Red",
+      "Lamp_Black",
+      "Lamp_Wall",
+      "Lamp_RedDark",
+      "LED_Red",
+      "LED",
+      "Lamp_Amber",
+      "Projector",
+      "Reflector",
+      "Grille_Frame",
+      "Mesh_Hex",
+      "Mesh_Chrome",
+      "Carbon",
+      "Mirror",
+      "Mirror_Case",
+      "Plate",
+      "Plate_Back",
+      "Trim",
+      "Skin",
+      "Carpet",
+      "Headliner",
+      "Seat_Cream",
+      "Seat_Insert_Cream",
+      "Wood",
+      "Screens",
+      "Screen_Edge",
+      "Speaker",
+      "Belt",
+      "Belt_Red",
+      "Pedal"
+    ],
+    "material_count": 60,
+    "license_plate": {
+      "material": "Plate",
+      "mesh": "Body",
+      "mesh_index": 0,
+      "primitive_index": 37,
+      "triangles": 4,
+      "front": {
+        "present": true,
+        "center": [
+          0.0,
+          0.2539,
+          2.3429
+        ],
+        "width": 0.516,
+        "height": 0.0926,
+        "aspect": 5.574,
+        "normal": [
+          0.0,
+          -0.2649,
+          0.9643
+        ],
+        "triangles": 2,
+        "bounds": {
+          "min": [
+            -0.258,
+            0.2076,
+            2.3302
+          ],
+          "max": [
+            0.258,
+            0.3002,
+            2.3556
+          ],
+          "size": [
+            0.516,
+            0.0926,
+            0.0254
+          ],
+          "center": [
+            0.0,
+            0.2539,
+            2.3429
+          ]
+        },
+        "uv_u_along_viewer_right": 1.0,
+        "uv_v_down": 1.0,
+        "uv_upright": true,
+        "uv_rect": [
+          0.004,
+          0.006,
+          0.996,
+          0.494
+        ],
+        "atlas_cell": [
+          0.004,
+          0.006,
+          0.996,
+          0.494
+        ]
+      },
+      "rear": {
+        "present": true,
+        "center": [
+          0.0,
+          0.5996,
+          -2.4256
+        ],
+        "width": 0.516,
+        "height": 0.108,
+        "aspect": 4.78,
+        "normal": [
+          0.0,
+          -0.0288,
+          -0.9996
+        ],
+        "triangles": 2,
+        "bounds": {
+          "min": [
+            -0.258,
+            0.5456,
+            -2.4272
+          ],
+          "max": [
+            0.258,
+            0.6535,
+            -2.424
+          ],
+          "size": [
+            0.516,
+            0.108,
+            0.0031
+          ],
+          "center": [
+            0.0,
+            0.5996,
+            -2.4256
+          ]
+        },
+        "uv_u_along_viewer_right": 1.0,
+        "uv_v_down": 1.0,
+        "uv_upright": true,
+        "uv_rect": [
+          0.004,
+          0.506,
+          0.996,
+          0.994
+        ],
+        "atlas_cell": [
+          0.004,
+          0.506,
+          0.996,
+          0.994
+        ]
+      },
+      "texture_image": "indian_plate_atlas",
+      "atlas_px": [
+        640,
+        248
+      ],
+      "back_material": "Plate_Back",
+      "back_primitive_index": 38,
+      "back_triangles": 88,
+      "text": "KA 01 GT 7788",
+      "kind": "private",
+      "front_text": "KA 01 GT 7788",
+      "rear_text": "KA 01 GT 7788",
+      "standalone_png": "res://assets/plates/ka_01_gt_7788.png",
+      "standalone_png_path": "assets/plates/ka_01_gt_7788.png"
+    },
+    "triangles": {
+      "total": 130382,
+      "by_node": {
+        "Body": 85442,
+        "Wheel_FR": 10835,
+        "Wheel_FL": 10835,
+        "Wheel_RR": 10841,
+        "Wheel_RL": 10841,
+        "Steering_Wheel": 1588
+      },
+      "by_mesh": {
+        "Body": 85442,
+        "Wheel_Front_Right": 10835,
+        "Wheel_Rear_Right": 10841,
+        "Steering_Wheel": 1588,
+        "Wheel_Front_Left": 10835,
+        "Wheel_Rear_Left": 10841
+      }
+    },
+    "mesh_count": 6,
+    "primitive_count": 94,
+    "image_count": 22,
+    "extensions_used": [
+      "KHR_materials_clearcoat"
+    ],
+    "modifications": [
+      "Mirrored across the YZ plane from LHD to RHD (positions x -> -x, normals x -> -x, tangents (-x,y,z,-w), triangle winding reversed, node translation x -> -x, node rotation (x,y,z,w) -> (x,-y,-z,w)); no negative scale.",
+      "Swapped Left/Right wheel node names (Wheel_FL <-> Wheel_FR, Wheel_RL <-> Wheel_RR) so left stays +X with front = +Z.",
+      "Baked wheel handedness: left wheels (Wheel_FL, Wheel_RL) reference separate YZ-mirrored left-wheel meshes, so all four wheel nodes have identity rotation, the rim faces outboard on both sides and every wheel spins the same way about +X.",
+      "Replaced license-plate texture with rendered Indian HSRP-style atlas and rebuilt Plate primitive UVs for readable 'KA 01 GT 7788' (private) front and rear.",
+      "Mirrored Screens primitive UVs (u -> 1-u) so dashboard displays stay readable.",
+      "Renamed scene to the vehicle id; refreshed asset copyright/extras metadata."
+    ],
+    "accessory_removal": {
+      "performed": false,
+      "rules": [],
+      "labels": [],
+      "removed_triangles": 0,
+      "removed_components": [],
+      "removed_primitives": []
+    },
+    "checks": {
+      "normal_winding_agreement": 1.0,
+      "source_normal_winding_agreement": 1.0,
+      "signed_volume_body_m3": 5.8928,
+      "source_signed_volume_body_m3": 5.8928,
+      "steering_wheel_x": -0.36,
+      "wheel_x": {
+        "Wheel_FL": 0.79,
+        "Wheel_FR": -0.79,
+        "Wheel_RL": 0.8,
+        "Wheel_RR": -0.8
+      },
+      "plate_uv_upright": true,
+      "steering_wheel_center_x": -0.36,
+      "wheel_rotations_identity": true,
+      "signed_volume_body": 5.8928,
+      "source_signed_volume_body": 5.8928,
+      "ok": true
+    }
+  },
+  "limo": {
+    "id": "limo",
+    "category": "traffic",
+    "display_name": "Luxury Limousine",
+    "note": "NPC traffic limousine.",
+    "file": "assets/traffic_vehicles/limo.glb",
+    "res_path": "res://assets/traffic_vehicles/limo.glb",
+    "file_size_bytes": 4493384,
+    "file_size_mb": 4.29,
+    "source": {
+      "name": "luxury-limousine",
+      "title": "Luxury Limousine",
+      "author": "Vinish.Dev",
+      "license": "CC BY 4.0, Vinish.Dev",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "url": "https://models.vinish.dev/realistic-cars/luxury-limousine.glb",
+      "page": "https://vinish.dev/free-3d-models/realistic-cars",
+      "copyright": "\"Luxury Limousine\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+      "sha256": "24e1f842ff96a02e149367f7cc8776ef4d7e05d20f7ec94f6845887077effaab"
+    },
+    "mirrored": true,
+    "rhd": true,
+    "steering_side": "right",
+    "front_gltf": "+Z",
+    "front_godot": "+Z",
+    "godot": {
+      "import_axes": "Godot 4's glTF importer keeps glTF axes 1:1 (right-handed, +Y up, +Z toward the viewer; no axis swap, no mirror, no extra rotation). The source cars and these RHD conversions have their nose at +Z, so in Godot the nose also points along +Z. Godot's own forward for cameras and Node3D.look_at is -Z, so the model is 'backwards' relative to Godot's -Z convention: rotate PI about Y to get -Z forward, or drive along the +Z basis vector. With front = +Z, the car's left side is +X and its right side is -X; the driver (steering wheel) sits at -X (right-hand drive).",
+      "front": "+Z",
+      "left": "+X",
+      "right": "-X",
+      "up": "+Y",
+      "driver_side": "-X (right-hand drive)",
+      "forward_convention": "-Z is Godot's native forward; model nose is +Z (rotate PI about Y for -Z forward)",
+      "root_node": "limo",
+      "root_class": "Node3D",
+      "body_node": "Body",
+      "body_class": "MeshInstance3D",
+      "gltf_node_paths": {
+        "body": "Body",
+        "wheels": {
+          "Wheel_FL": "Body/Wheel_FL",
+          "Wheel_FR": "Body/Wheel_FR",
+          "Wheel_RL": "Body/Wheel_RL",
+          "Wheel_RR": "Body/Wheel_RR"
+        },
+        "steering_wheel": "Body/Steering_Wheel",
+        "spare_wheel": null
+      },
+      "imported_node_paths": {
+        "body": "Body",
+        "wheels": {
+          "Wheel_FL": "Body/Wheel_FL",
+          "Wheel_FR": "Body/Wheel_FR",
+          "Wheel_RL": "Body/Wheel_RL",
+          "Wheel_RR": "Body/Wheel_RR"
+        },
+        "steering_wheel": {
+          "path": "Body/Steering",
+          "class": "VehicleWheel3D",
+          "mesh_child_path": "Body/Steering/Steering",
+          "mesh_child_class": "MeshInstance3D"
+        },
+        "spare_wheel": null
+      },
+      "wheel_suffix_import_quirk": "Godot 4.x's scene importer treats node names ending in '_Wheel' / '-Wheel' (case-insensitive) as a VehicleWheel3D import hint: the glTF node 'Steering_Wheel' imports as a VehicleWheel3D named 'Steering' with a child MeshInstance3D also named 'Steering' (likewise 'Spare_Wheel' -> 'Spare'). Wheel_FL/FR/RL/RR do not end in '_Wheel' and import as plain MeshInstance3D nodes. Use godot.imported_node_paths below, call find_child('Steering', true, false), or set 'nodes/use_name_suffixes=false' in the .glb.import file (or Project Settings > Importer Defaults) to keep a plain MeshInstance3D named 'Steering_Wheel'."
+    },
+    "bounds": {
+      "min": [
+        -1.152,
+        0.0,
+        -2.8759
+      ],
+      "max": [
+        1.152,
+        1.6405,
+        2.609
+      ],
+      "size": [
+        2.304,
+        1.6405,
+        5.4849
+      ],
+      "center": [
+        0.0,
+        0.8203,
+        -0.1334
+      ]
+    },
+    "body_bounds": {
+      "min": [
+        -1.152,
+        0.12,
+        -2.8759
+      ],
+      "max": [
+        1.152,
+        1.6405,
+        2.609
+      ],
+      "size": [
+        2.304,
+        1.5205,
+        5.4849
+      ],
+      "center": [
+        0.0,
+        0.8803,
+        -0.1334
+      ]
+    },
+    "dimensions": {
+      "length": 5.4849,
+      "width": 2.304,
+      "height": 1.6405
+    },
+    "source_bounds": {
+      "min": [
+        -1.152,
+        0.0,
+        -2.8759
+      ],
+      "max": [
+        1.152,
+        1.6405,
+        2.609
+      ],
+      "size": [
+        2.304,
+        1.6405,
+        5.4849
+      ],
+      "center": [
+        0.0,
+        0.8203,
+        -0.1334
+      ]
+    },
+    "source_body_bounds": {
+      "min": [
+        -1.152,
+        0.12,
+        -2.8759
+      ],
+      "max": [
+        1.152,
+        1.6405,
+        2.609
+      ],
+      "size": [
+        2.304,
+        1.5205,
+        5.4849
+      ],
+      "center": [
+        0.0,
+        0.8803,
+        -0.1334
+      ]
+    },
+    "wheelbase": 3.52,
+    "track_front": 1.67,
+    "track_rear": 1.67,
+    "wheel_radius": 0.39,
+    "wheels": {
+      "Wheel_FL": {
+        "node": "Wheel_FL",
+        "node_path": "Body/Wheel_FL",
+        "godot_node_path": "Body/Wheel_FL",
+        "mesh": "Wheel_Left",
+        "axle": "front",
+        "side": "left",
+        "translation": [
+          0.835,
+          0.39,
+          1.8
+        ],
+        "rotation_quat_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "center": [
+          0.835,
+          0.39,
+          1.8
+        ],
+        "radius": 0.39,
+        "width": 0.2804,
+        "local_bounds": {
+          "min": [
+            -0.1402,
+            -0.39,
+            -0.39
+          ],
+          "max": [
+            0.1402,
+            0.39,
+            0.39
+          ],
+          "size": [
+            0.2804,
+            0.78,
+            0.78
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "bounds": {
+          "min": [
+            0.6948,
+            0.0,
+            1.41
+          ],
+          "max": [
+            0.9752,
+            0.78,
+            2.19
+          ],
+          "size": [
+            0.2804,
+            0.78,
+            0.78
+          ],
+          "center": [
+            0.835,
+            0.39,
+            1.8
+          ]
+        },
+        "triangles": 10732
+      },
+      "Wheel_FR": {
+        "node": "Wheel_FR",
+        "node_path": "Body/Wheel_FR",
+        "godot_node_path": "Body/Wheel_FR",
+        "mesh": "Wheel_Right",
+        "axle": "front",
+        "side": "right",
+        "translation": [
+          -0.835,
+          0.39,
+          1.8
+        ],
+        "rotation_quat_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "center": [
+          -0.835,
+          0.39,
+          1.8
+        ],
+        "radius": 0.39,
+        "width": 0.2804,
+        "local_bounds": {
+          "min": [
+            -0.1402,
+            -0.39,
+            -0.39
+          ],
+          "max": [
+            0.1402,
+            0.39,
+            0.39
+          ],
+          "size": [
+            0.2804,
+            0.78,
+            0.78
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "bounds": {
+          "min": [
+            -0.9752,
+            0.0,
+            1.41
+          ],
+          "max": [
+            -0.6948,
+            0.78,
+            2.19
+          ],
+          "size": [
+            0.2804,
+            0.78,
+            0.78
+          ],
+          "center": [
+            -0.835,
+            0.39,
+            1.8
+          ]
+        },
+        "triangles": 10732
+      },
+      "Wheel_RL": {
+        "node": "Wheel_RL",
+        "node_path": "Body/Wheel_RL",
+        "godot_node_path": "Body/Wheel_RL",
+        "mesh": "Wheel_Left",
+        "axle": "rear",
+        "side": "left",
+        "translation": [
+          0.835,
+          0.39,
+          -1.72
+        ],
+        "rotation_quat_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "center": [
+          0.835,
+          0.39,
+          -1.72
+        ],
+        "radius": 0.39,
+        "width": 0.2804,
+        "local_bounds": {
+          "min": [
+            -0.1402,
+            -0.39,
+            -0.39
+          ],
+          "max": [
+            0.1402,
+            0.39,
+            0.39
+          ],
+          "size": [
+            0.2804,
+            0.78,
+            0.78
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "bounds": {
+          "min": [
+            0.6948,
+            0.0,
+            -2.11
+          ],
+          "max": [
+            0.9752,
+            0.78,
+            -1.33
+          ],
+          "size": [
+            0.2804,
+            0.78,
+            0.78
+          ],
+          "center": [
+            0.835,
+            0.39,
+            -1.72
+          ]
+        },
+        "triangles": 10732
+      },
+      "Wheel_RR": {
+        "node": "Wheel_RR",
+        "node_path": "Body/Wheel_RR",
+        "godot_node_path": "Body/Wheel_RR",
+        "mesh": "Wheel_Right",
+        "axle": "rear",
+        "side": "right",
+        "translation": [
+          -0.835,
+          0.39,
+          -1.72
+        ],
+        "rotation_quat_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "center": [
+          -0.835,
+          0.39,
+          -1.72
+        ],
+        "radius": 0.39,
+        "width": 0.2804,
+        "local_bounds": {
+          "min": [
+            -0.1402,
+            -0.39,
+            -0.39
+          ],
+          "max": [
+            0.1402,
+            0.39,
+            0.39
+          ],
+          "size": [
+            0.2804,
+            0.78,
+            0.78
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "bounds": {
+          "min": [
+            -0.9752,
+            0.0,
+            -2.11
+          ],
+          "max": [
+            -0.6948,
+            0.78,
+            -1.33
+          ],
+          "size": [
+            0.2804,
+            0.78,
+            0.78
+          ],
+          "center": [
+            -0.835,
+            0.39,
+            -1.72
+          ]
+        },
+        "triangles": 10732
+      }
+    },
+    "wheel_order": [
+      "Wheel_FL",
+      "Wheel_FR",
+      "Wheel_RL",
+      "Wheel_RR"
+    ],
+    "spare_wheel": null,
+    "steering_wheel": {
+      "node": "Steering_Wheel",
+      "node_path": "Body/Steering_Wheel",
+      "mesh": "Steering_Wheel",
+      "godot_node_path": "Body/Steering",
+      "godot_mesh_node_path": "Body/Steering/Steering",
+      "godot_note": "Godot 4.x default import wraps '_Wheel'-suffixed nodes in a VehicleWheel3D: the glTF node 'Steering_Wheel' becomes Node3D 'Body/Steering' (VehicleWheel3D) with child 'Body/Steering/Steering' (MeshInstance3D). With nodes/use_name_suffixes=false it stays 'Body/Steering_Wheel' (MeshInstance3D).",
+      "translation": [
+        -0.4,
+        0.89,
+        0.58
+      ],
+      "rotation_quat_xyzw": [
+        0.190809,
+        -0.0,
+        -0.0,
+        0.981627
+      ],
+      "center": [
+        -0.4,
+        0.89,
+        0.58
+      ],
+      "bounds": {
+        "min": [
+          -0.6165,
+          0.6886,
+          0.4886
+        ],
+        "max": [
+          -0.1835,
+          1.0914,
+          0.6714
+        ],
+        "size": [
+          0.433,
+          0.4029,
+          0.1828
+        ],
+        "center": [
+          -0.4,
+          0.89,
+          0.58
+        ]
+      },
+      "local_bounds": {
+        "min": [
+          -0.2165,
+          -0.2165,
+          -0.0235
+        ],
+        "max": [
+          0.2165,
+          0.2165,
+          0.04
+        ],
+        "size": [
+          0.433,
+          0.433,
+          0.0635
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.0082
+        ]
+      },
+      "diameter": 0.4029,
+      "x": -0.4,
+      "side": "right",
+      "side_rule": "front = +Z, so car right = -X; steering wheel x < 0 means right-hand drive",
+      "triangles": 1516
+    },
+    "paint_materials": [
+      "Paint_Maroon",
+      "Paint_Champagne"
+    ],
+    "paint_colors": {
+      "Paint_Maroon": [
+        0.0685,
+        0.0048,
+        0.0116,
+        1.0
+      ],
+      "Paint_Champagne": [
+        0.4508,
+        0.3712,
+        0.2623,
+        1.0
+      ]
+    },
+    "paint_clearcoat": true,
+    "glass_materials": [
+      "Glass"
+    ],
+    "glass_alpha": {
+      "Glass": {
+        "alpha_mode": "BLEND",
+        "base_color": [
+          0.0052,
+          0.008,
+          0.0103,
+          0.42
+        ]
+      }
+    },
+    "emissive_lamp_materials": [
+      "LED_Red",
+      "LED",
+      "Lamp_Amber"
+    ],
+    "emissive_materials": [
+      "LED_Red",
+      "LED",
+      "Lamp_Amber",
+      "Screens"
+    ],
+    "lamp_materials": [
+      "Lens",
+      "Lens_Red",
+      "Lamp_Black",
+      "Lamp_Wall",
+      "Lamp_RedDark",
+      "LED_Red",
+      "LED",
+      "Lamp_Amber",
+      "Projector"
+    ],
+    "materials": [
+      "Paint_Maroon",
+      "Paint_Champagne",
+      "Gap",
+      "Arch",
+      "Under",
+      "Seal",
+      "Plastic",
+      "Piano",
+      "Wiper",
+      "Glass",
+      "Frit",
+      "Chrome",
+      "Steel",
+      "Bolt",
+      "Cast",
+      "Exhaust",
+      "Chassis",
+      "Spring",
+      "Damper",
+      "Alloy",
+      "Alloy_Dark",
+      "Cap",
+      "Disc",
+      "Disc_Hat",
+      "Pad",
+      "Caliper_Grey",
+      "Dark",
+      "Tyre",
+      "Tread_Car",
+      "Sidewall",
+      "Lens",
+      "Lens_Red",
+      "Lamp_Black",
+      "Lamp_Wall",
+      "Lamp_RedDark",
+      "LED_Red",
+      "LED",
+      "Lamp_Amber",
+      "Projector",
+      "Grille_Frame",
+      "Mesh_Chrome",
+      "Mirror",
+      "Mirror_Case",
+      "Plate",
+      "Plate_Back",
+      "Trim",
+      "Trim_Tan",
+      "Skin_Tan",
+      "Carpet",
+      "Headliner",
+      "Seat_Cream",
+      "Seat_Insert_Cream",
+      "Wood",
+      "Screens",
+      "Screen_Edge",
+      "Speaker",
+      "Belt",
+      "Belt_Red",
+      "Pedal"
+    ],
+    "material_count": 59,
+    "license_plate": {
+      "material": "Plate",
+      "mesh": "Body",
+      "mesh_index": 0,
+      "primitive_index": 35,
+      "triangles": 4,
+      "front": {
+        "present": true,
+        "center": [
+          0.0,
+          0.3018,
+          2.5766
+        ],
+        "width": 0.516,
+        "height": 0.0939,
+        "aspect": 5.494,
+        "normal": [
+          0.0,
+          -0.2066,
+          0.9784
+        ],
+        "triangles": 2,
+        "bounds": {
+          "min": [
+            -0.258,
+            0.2548,
+            2.5667
+          ],
+          "max": [
+            0.258,
+            0.3487,
+            2.5865
+          ],
+          "size": [
+            0.516,
+            0.0939,
+            0.0198
+          ],
+          "center": [
+            0.0,
+            0.3018,
+            2.5766
+          ]
+        },
+        "uv_u_along_viewer_right": 1.0,
+        "uv_v_down": 1.0,
+        "uv_upright": true,
+        "uv_rect": [
+          0.004,
+          0.006,
+          0.996,
+          0.494
+        ],
+        "atlas_cell": [
+          0.004,
+          0.006,
+          0.996,
+          0.494
+        ]
+      },
+      "rear": {
+        "present": true,
+        "center": [
+          0.0,
+          0.7308,
+          -2.8732
+        ],
+        "width": 0.516,
+        "height": 0.1079,
+        "aspect": 4.784,
+        "normal": [
+          0.0,
+          0.0493,
+          -0.9988
+        ],
+        "triangles": 2,
+        "bounds": {
+          "min": [
+            -0.258,
+            0.6768,
+            -2.8759
+          ],
+          "max": [
+            0.258,
+            0.7847,
+            -2.8706
+          ],
+          "size": [
+            0.516,
+            0.1079,
+            0.0053
+          ],
+          "center": [
+            0.0,
+            0.7308,
+            -2.8732
+          ]
+        },
+        "uv_u_along_viewer_right": 1.0,
+        "uv_v_down": 1.0,
+        "uv_upright": true,
+        "uv_rect": [
+          0.004,
+          0.506,
+          0.996,
+          0.994
+        ],
+        "atlas_cell": [
+          0.004,
+          0.506,
+          0.996,
+          0.994
+        ]
+      },
+      "texture_image": "indian_plate_atlas",
+      "atlas_px": [
+        640,
+        250
+      ],
+      "back_material": "Plate_Back",
+      "back_primitive_index": 36,
+      "back_triangles": 88,
+      "text": "KA 01 LM 0007",
+      "kind": "private",
+      "front_text": "KA 01 LM 0007",
+      "rear_text": "KA 01 LM 0007",
+      "standalone_png": "res://assets/plates/ka_01_lm_0007.png",
+      "standalone_png_path": "assets/plates/ka_01_lm_0007.png"
+    },
+    "triangles": {
+      "total": 151956,
+      "by_node": {
+        "Body": 107512,
+        "Wheel_FR": 10732,
+        "Wheel_FL": 10732,
+        "Wheel_RR": 10732,
+        "Wheel_RL": 10732,
+        "Steering_Wheel": 1516
+      },
+      "by_mesh": {
+        "Body": 107512,
+        "Wheel_Right": 10732,
+        "Steering_Wheel": 1516,
+        "Wheel_Left": 10732
+      }
+    },
+    "mesh_count": 4,
+    "primitive_count": 72,
+    "image_count": 21,
+    "extensions_used": [
+      "KHR_materials_clearcoat"
+    ],
+    "modifications": [
+      "Mirrored across the YZ plane from LHD to RHD (positions x -> -x, normals x -> -x, tangents (-x,y,z,-w), triangle winding reversed, node translation x -> -x, node rotation (x,y,z,w) -> (x,-y,-z,w)); no negative scale.",
+      "Swapped Left/Right wheel node names (Wheel_FL <-> Wheel_FR, Wheel_RL <-> Wheel_RR) so left stays +X with front = +Z.",
+      "Baked wheel handedness: left wheels (Wheel_FL, Wheel_RL) reference separate YZ-mirrored left-wheel meshes, so all four wheel nodes have identity rotation, the rim faces outboard on both sides and every wheel spins the same way about +X.",
+      "Replaced license-plate texture with rendered Indian HSRP-style atlas and rebuilt Plate primitive UVs for readable 'KA 01 LM 0007' (private) front and rear.",
+      "Mirrored Screens primitive UVs (u -> 1-u) so dashboard displays stay readable.",
+      "Renamed scene to the vehicle id; refreshed asset copyright/extras metadata."
+    ],
+    "accessory_removal": {
+      "performed": false,
+      "rules": [],
+      "labels": [],
+      "removed_triangles": 0,
+      "removed_components": [],
+      "removed_primitives": []
+    },
+    "checks": {
+      "normal_winding_agreement": 1.0,
+      "source_normal_winding_agreement": 1.0,
+      "signed_volume_body_m3": 7.2292,
+      "source_signed_volume_body_m3": 7.2292,
+      "steering_wheel_x": -0.4,
+      "wheel_x": {
+        "Wheel_FL": 0.835,
+        "Wheel_FR": -0.835,
+        "Wheel_RL": 0.835,
+        "Wheel_RR": -0.835
+      },
+      "plate_uv_upright": true,
+      "steering_wheel_center_x": -0.4,
+      "wheel_rotations_identity": true,
+      "signed_volume_body": 7.2292,
+      "source_signed_volume_body": 7.2292,
+      "ok": true
+    }
+  },
+  "muscle": {
+    "id": "muscle",
+    "category": "traffic",
+    "display_name": "Muscle Coupe",
+    "note": "NPC traffic muscle coupe.",
+    "file": "assets/traffic_vehicles/muscle.glb",
+    "res_path": "res://assets/traffic_vehicles/muscle.glb",
+    "file_size_bytes": 4841224,
+    "file_size_mb": 4.62,
+    "source": {
+      "name": "muscle-coupe",
+      "title": "Muscle Coupe",
+      "author": "Vinish.Dev",
+      "license": "CC BY 4.0, Vinish.Dev",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "url": "https://models.vinish.dev/realistic-cars/muscle-coupe.glb",
+      "page": "https://vinish.dev/free-3d-models/realistic-cars",
+      "copyright": "\"Muscle Coupe\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+      "sha256": "f3fc9864f2850c3cd62e9655f8529ce2a0641f1b863b9a9c1196dc4a9c9fc890"
+    },
+    "mirrored": true,
+    "rhd": true,
+    "steering_side": "right",
+    "front_gltf": "+Z",
+    "front_godot": "+Z",
+    "godot": {
+      "import_axes": "Godot 4's glTF importer keeps glTF axes 1:1 (right-handed, +Y up, +Z toward the viewer; no axis swap, no mirror, no extra rotation). The source cars and these RHD conversions have their nose at +Z, so in Godot the nose also points along +Z. Godot's own forward for cameras and Node3D.look_at is -Z, so the model is 'backwards' relative to Godot's -Z convention: rotate PI about Y to get -Z forward, or drive along the +Z basis vector. With front = +Z, the car's left side is +X and its right side is -X; the driver (steering wheel) sits at -X (right-hand drive).",
+      "front": "+Z",
+      "left": "+X",
+      "right": "-X",
+      "up": "+Y",
+      "driver_side": "-X (right-hand drive)",
+      "forward_convention": "-Z is Godot's native forward; model nose is +Z (rotate PI about Y for -Z forward)",
+      "root_node": "muscle",
+      "root_class": "Node3D",
+      "body_node": "Body",
+      "body_class": "MeshInstance3D",
+      "gltf_node_paths": {
+        "body": "Body",
+        "wheels": {
+          "Wheel_FL": "Body/Wheel_FL",
+          "Wheel_FR": "Body/Wheel_FR",
+          "Wheel_RL": "Body/Wheel_RL",
+          "Wheel_RR": "Body/Wheel_RR"
+        },
+        "steering_wheel": "Body/Steering_Wheel",
+        "spare_wheel": null
+      },
+      "imported_node_paths": {
+        "body": "Body",
+        "wheels": {
+          "Wheel_FL": "Body/Wheel_FL",
+          "Wheel_FR": "Body/Wheel_FR",
+          "Wheel_RL": "Body/Wheel_RL",
+          "Wheel_RR": "Body/Wheel_RR"
+        },
+        "steering_wheel": {
+          "path": "Body/Steering",
+          "class": "VehicleWheel3D",
+          "mesh_child_path": "Body/Steering/Steering",
+          "mesh_child_class": "MeshInstance3D"
+        },
+        "spare_wheel": null
+      },
+      "wheel_suffix_import_quirk": "Godot 4.x's scene importer treats node names ending in '_Wheel' / '-Wheel' (case-insensitive) as a VehicleWheel3D import hint: the glTF node 'Steering_Wheel' imports as a VehicleWheel3D named 'Steering' with a child MeshInstance3D also named 'Steering' (likewise 'Spare_Wheel' -> 'Spare'). Wheel_FL/FR/RL/RR do not end in '_Wheel' and import as plain MeshInstance3D nodes. Use godot.imported_node_paths below, call find_child('Steering', true, false), or set 'nodes/use_name_suffixes=false' in the .glb.import file (or Project Settings > Importer Defaults) to keep a plain MeshInstance3D named 'Steering_Wheel'."
+    },
+    "bounds": {
+      "min": [
+        -1.0549,
+        -0.0,
+        -2.4595
+      ],
+      "max": [
+        1.0549,
+        1.3683,
+        2.4104
+      ],
+      "size": [
+        2.1099,
+        1.3683,
+        4.8699
+      ],
+      "center": [
+        0.0,
+        0.6842,
+        -0.0245
+      ]
+    },
+    "body_bounds": {
+      "min": [
+        -1.0549,
+        0.1,
+        -2.4595
+      ],
+      "max": [
+        1.0549,
+        1.3683,
+        2.4104
+      ],
+      "size": [
+        2.1099,
+        1.2683,
+        4.8699
+      ],
+      "center": [
+        0.0,
+        0.7342,
+        -0.0245
+      ]
+    },
+    "dimensions": {
+      "length": 4.8699,
+      "width": 2.1099,
+      "height": 1.3683
+    },
+    "source_bounds": {
+      "min": [
+        -1.0549,
+        -0.0,
+        -2.4595
+      ],
+      "max": [
+        1.0549,
+        1.3683,
+        2.4104
+      ],
+      "size": [
+        2.1099,
+        1.3683,
+        4.8699
+      ],
+      "center": [
+        0.0,
+        0.6842,
+        -0.0245
+      ]
+    },
+    "source_body_bounds": {
+      "min": [
+        -1.0549,
+        0.1,
+        -2.4595
+      ],
+      "max": [
+        1.0549,
+        1.3683,
+        2.4104
+      ],
+      "size": [
+        2.1099,
+        1.2683,
+        4.8699
+      ],
+      "center": [
+        0.0,
+        0.7342,
+        -0.0245
+      ]
+    },
+    "wheelbase": 2.79,
+    "track_front": 1.59,
+    "track_rear": 1.6,
+    "wheel_radius": 0.355,
+    "wheels": {
+      "Wheel_FL": {
+        "node": "Wheel_FL",
+        "node_path": "Body/Wheel_FL",
+        "godot_node_path": "Body/Wheel_FL",
+        "mesh": "Wheel_Front_Left",
+        "axle": "front",
+        "side": "left",
+        "translation": [
+          0.795,
+          0.35,
+          1.45
+        ],
+        "rotation_quat_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "center": [
+          0.795,
+          0.35,
+          1.45
+        ],
+        "radius": 0.35,
+        "width": 0.2804,
+        "local_bounds": {
+          "min": [
+            -0.1402,
+            -0.35,
+            -0.35
+          ],
+          "max": [
+            0.1402,
+            0.35,
+            0.35
+          ],
+          "size": [
+            0.2804,
+            0.7,
+            0.7
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "bounds": {
+          "min": [
+            0.6548,
+            0.0,
+            1.1
+          ],
+          "max": [
+            0.9352,
+            0.7,
+            1.8
+          ],
+          "size": [
+            0.2804,
+            0.7,
+            0.7
+          ],
+          "center": [
+            0.795,
+            0.35,
+            1.45
+          ]
+        },
+        "triangles": 9602
+      },
+      "Wheel_FR": {
+        "node": "Wheel_FR",
+        "node_path": "Body/Wheel_FR",
+        "godot_node_path": "Body/Wheel_FR",
+        "mesh": "Wheel_Front_Right",
+        "axle": "front",
+        "side": "right",
+        "translation": [
+          -0.795,
+          0.35,
+          1.45
+        ],
+        "rotation_quat_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "center": [
+          -0.795,
+          0.35,
+          1.45
+        ],
+        "radius": 0.35,
+        "width": 0.2804,
+        "local_bounds": {
+          "min": [
+            -0.1402,
+            -0.35,
+            -0.35
+          ],
+          "max": [
+            0.1402,
+            0.35,
+            0.35
+          ],
+          "size": [
+            0.2804,
+            0.7,
+            0.7
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "bounds": {
+          "min": [
+            -0.9352,
+            0.0,
+            1.1
+          ],
+          "max": [
+            -0.6548,
+            0.7,
+            1.8
+          ],
+          "size": [
+            0.2804,
+            0.7,
+            0.7
+          ],
+          "center": [
+            -0.795,
+            0.35,
+            1.45
+          ]
+        },
+        "triangles": 9602
+      },
+      "Wheel_RL": {
+        "node": "Wheel_RL",
+        "node_path": "Body/Wheel_RL",
+        "godot_node_path": "Body/Wheel_RL",
+        "mesh": "Wheel_Rear_Left",
+        "axle": "rear",
+        "side": "left",
+        "translation": [
+          0.8,
+          0.36,
+          -1.34
+        ],
+        "rotation_quat_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "center": [
+          0.8,
+          0.36,
+          -1.34
+        ],
+        "radius": 0.36,
+        "width": 0.3204,
+        "local_bounds": {
+          "min": [
+            -0.1602,
+            -0.36,
+            -0.36
+          ],
+          "max": [
+            0.1602,
+            0.36,
+            0.36
+          ],
+          "size": [
+            0.3204,
+            0.72,
+            0.72
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "bounds": {
+          "min": [
+            0.6398,
+            -0.0,
+            -1.7
+          ],
+          "max": [
+            0.9602,
+            0.72,
+            -0.98
+          ],
+          "size": [
+            0.3204,
+            0.72,
+            0.72
+          ],
+          "center": [
+            0.8,
+            0.36,
+            -1.34
+          ]
+        },
+        "triangles": 9596
+      },
+      "Wheel_RR": {
+        "node": "Wheel_RR",
+        "node_path": "Body/Wheel_RR",
+        "godot_node_path": "Body/Wheel_RR",
+        "mesh": "Wheel_Rear_Right",
+        "axle": "rear",
+        "side": "right",
+        "translation": [
+          -0.8,
+          0.36,
+          -1.34
+        ],
+        "rotation_quat_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "center": [
+          -0.8,
+          0.36,
+          -1.34
+        ],
+        "radius": 0.36,
+        "width": 0.3204,
+        "local_bounds": {
+          "min": [
+            -0.1602,
+            -0.36,
+            -0.36
+          ],
+          "max": [
+            0.1602,
+            0.36,
+            0.36
+          ],
+          "size": [
+            0.3204,
+            0.72,
+            0.72
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "bounds": {
+          "min": [
+            -0.9602,
+            -0.0,
+            -1.7
+          ],
+          "max": [
+            -0.6398,
+            0.72,
+            -0.98
+          ],
+          "size": [
+            0.3204,
+            0.72,
+            0.72
+          ],
+          "center": [
+            -0.8,
+            0.36,
+            -1.34
+          ]
+        },
+        "triangles": 9596
+      }
+    },
+    "wheel_order": [
+      "Wheel_FL",
+      "Wheel_FR",
+      "Wheel_RL",
+      "Wheel_RR"
+    ],
+    "spare_wheel": null,
+    "steering_wheel": {
+      "node": "Steering_Wheel",
+      "node_path": "Body/Steering_Wheel",
+      "mesh": "Steering_Wheel",
+      "godot_node_path": "Body/Steering",
+      "godot_mesh_node_path": "Body/Steering/Steering",
+      "godot_note": "Godot 4.x default import wraps '_Wheel'-suffixed nodes in a VehicleWheel3D: the glTF node 'Steering_Wheel' becomes Node3D 'Body/Steering' (VehicleWheel3D) with child 'Body/Steering/Steering' (MeshInstance3D). With nodes/use_name_suffixes=false it stays 'Body/Steering_Wheel' (MeshInstance3D).",
+      "translation": [
+        -0.37,
+        0.78,
+        0.13
+      ],
+      "rotation_quat_xyzw": [
+        0.190809,
+        -0.0,
+        -0.0,
+        0.981627
+      ],
+      "center": [
+        -0.37,
+        0.78,
+        0.13
+      ],
+      "bounds": {
+        "min": [
+          -0.5715,
+          0.5925,
+          0.0442
+        ],
+        "max": [
+          -0.1685,
+          0.9675,
+          0.2158
+        ],
+        "size": [
+          0.403,
+          0.3751,
+          0.1715
+        ],
+        "center": [
+          -0.37,
+          0.78,
+          0.13
+        ]
+      },
+      "local_bounds": {
+        "min": [
+          -0.2015,
+          -0.2015,
+          -0.0235
+        ],
+        "max": [
+          0.2015,
+          0.2015,
+          0.04
+        ],
+        "size": [
+          0.403,
+          0.403,
+          0.0635
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.0082
+        ]
+      },
+      "diameter": 0.3751,
+      "x": -0.37,
+      "side": "right",
+      "side_rule": "front = +Z, so car right = -X; steering wheel x < 0 means right-hand drive",
+      "triangles": 1588
+    },
+    "paint_materials": [
+      "Paint_Black",
+      "Paint_Orange"
+    ],
+    "paint_colors": {
+      "Paint_Black": [
+        0.0033,
+        0.0037,
+        0.0044,
+        1.0
+      ],
+      "Paint_Orange": [
+        0.6445,
+        0.0802,
+        0.0037,
+        1.0
+      ]
+    },
+    "paint_clearcoat": true,
+    "glass_materials": [
+      "Glass"
+    ],
+    "glass_alpha": {
+      "Glass": {
+        "alpha_mode": "BLEND",
+        "base_color": [
+          0.0052,
+          0.008,
+          0.0103,
+          0.42
+        ]
+      }
+    },
+    "emissive_lamp_materials": [
+      "LED_Red",
+      "LED",
+      "Lamp_Amber"
+    ],
+    "emissive_materials": [
+      "LED_Red",
+      "LED",
+      "Lamp_Amber",
+      "Screens"
+    ],
+    "lamp_materials": [
+      "Lens",
+      "Lens_Red",
+      "Lamp_Black",
+      "Lamp_RedDark",
+      "LED_Red",
+      "LED",
+      "Lamp_Amber",
+      "Projector",
+      "Reflector"
+    ],
+    "materials": [
+      "Paint_Black",
+      "Paint_Orange",
+      "Gap",
+      "Arch",
+      "Under",
+      "Seal",
+      "Plastic",
+      "Piano",
+      "Wiper",
+      "Handle_Cup",
+      "Glass",
+      "Frit",
+      "Chrome",
+      "Alu",
+      "Steel",
+      "Bolt",
+      "Cast",
+      "Exhaust",
+      "Chassis",
+      "Spring",
+      "Damper",
+      "Alloy",
+      "Alloy_Dark",
+      "Alloy_Black",
+      "Cap",
+      "Disc",
+      "Disc_Hat",
+      "Pad",
+      "Caliper_Red",
+      "Dark",
+      "Tyre",
+      "Tread_Sport",
+      "Sidewall",
+      "Lens",
+      "Lens_Red",
+      "Lamp_Black",
+      "Lamp_RedDark",
+      "LED_Red",
+      "LED",
+      "Lamp_Amber",
+      "Projector",
+      "Reflector",
+      "Grille_Frame",
+      "Mesh_Hex",
+      "Mirror",
+      "Mirror_Case",
+      "Plate",
+      "Plate_Back",
+      "Trim",
+      "Skin",
+      "Carpet",
+      "Headliner_Dark",
+      "Seat",
+      "Seat_Insert",
+      "Screens",
+      "Screen_Edge",
+      "Speaker",
+      "Belt",
+      "Belt_Red",
+      "Pedal"
+    ],
+    "material_count": 60,
+    "license_plate": {
+      "material": "Plate",
+      "mesh": "Body",
+      "mesh_index": 0,
+      "primitive_index": 37,
+      "triangles": 2,
+      "front": {
+        "present": false
+      },
+      "rear": {
+        "present": true,
+        "center": [
+          0.0,
+          0.6292,
+          -2.4474
+        ],
+        "width": 0.516,
+        "height": 0.1078,
+        "aspect": 4.785,
+        "normal": [
+          0.0,
+          -0.054,
+          -0.9985
+        ],
+        "triangles": 2,
+        "bounds": {
+          "min": [
+            -0.258,
+            0.5752,
+            -2.4503
+          ],
+          "max": [
+            0.258,
+            0.6831,
+            -2.4445
+          ],
+          "size": [
+            0.516,
+            0.1078,
+            0.0058
+          ],
+          "center": [
+            0.0,
+            0.6292,
+            -2.4474
+          ]
+        },
+        "uv_u_along_viewer_right": 1.0,
+        "uv_v_down": 1.0,
+        "uv_upright": true,
+        "uv_rect": [
+          0.004,
+          0.506,
+          0.996,
+          0.994
+        ],
+        "atlas_cell": [
+          0.004,
+          0.506,
+          0.996,
+          0.994
+        ]
+      },
+      "texture_image": "indian_plate_atlas",
+      "atlas_px": [
+        640,
+        268
+      ],
+      "back_material": "Plate_Back",
+      "back_primitive_index": 38,
+      "back_triangles": 44,
+      "text": "KA 03 MX 1969",
+      "kind": "private",
+      "front_text": "KA 03 MX 1969",
+      "rear_text": "KA 03 MX 1969",
+      "standalone_png": "res://assets/plates/ka_03_mx_1969.png",
+      "standalone_png_path": "assets/plates/ka_03_mx_1969.png"
+    },
+    "triangles": {
+      "total": 140620,
+      "by_node": {
+        "Body": 100636,
+        "Wheel_FR": 9602,
+        "Wheel_FL": 9602,
+        "Wheel_RR": 9596,
+        "Wheel_RL": 9596,
+        "Steering_Wheel": 1588
+      },
+      "by_mesh": {
+        "Body": 100636,
+        "Wheel_Front_Right": 9602,
+        "Wheel_Rear_Right": 9596,
+        "Steering_Wheel": 1588,
+        "Wheel_Front_Left": 9602,
+        "Wheel_Rear_Left": 9596
+      }
+    },
+    "mesh_count": 6,
+    "primitive_count": 97,
+    "image_count": 17,
+    "extensions_used": [
+      "KHR_materials_clearcoat"
+    ],
+    "modifications": [
+      "Mirrored across the YZ plane from LHD to RHD (positions x -> -x, normals x -> -x, tangents (-x,y,z,-w), triangle winding reversed, node translation x -> -x, node rotation (x,y,z,w) -> (x,-y,-z,w)); no negative scale.",
+      "Swapped Left/Right wheel node names (Wheel_FL <-> Wheel_FR, Wheel_RL <-> Wheel_RR) so left stays +X with front = +Z.",
+      "Baked wheel handedness: left wheels (Wheel_FL, Wheel_RL) reference separate YZ-mirrored left-wheel meshes, so all four wheel nodes have identity rotation, the rim faces outboard on both sides and every wheel spins the same way about +X.",
+      "Replaced license-plate texture with rendered Indian HSRP-style atlas and rebuilt Plate primitive UVs for readable 'KA 03 MX 1969' (private) front and rear.",
+      "Mirrored Screens primitive UVs (u -> 1-u) so dashboard displays stay readable.",
+      "Renamed scene to the vehicle id; refreshed asset copyright/extras metadata."
+    ],
+    "accessory_removal": {
+      "performed": false,
+      "rules": [],
+      "labels": [],
+      "removed_triangles": 0,
+      "removed_components": [],
+      "removed_primitives": []
+    },
+    "checks": {
+      "normal_winding_agreement": 1.0,
+      "source_normal_winding_agreement": 1.0,
+      "signed_volume_body_m3": 6.8211,
+      "source_signed_volume_body_m3": 6.8211,
+      "steering_wheel_x": -0.37,
+      "wheel_x": {
+        "Wheel_FL": 0.795,
+        "Wheel_FR": -0.795,
+        "Wheel_RL": 0.8,
+        "Wheel_RR": -0.8
+      },
+      "plate_uv_upright": true,
+      "steering_wheel_center_x": -0.37,
+      "wheel_rotations_identity": true,
+      "signed_volume_body": 6.8211,
+      "source_signed_volume_body": 6.8211,
+      "ok": true
+    }
+  },
+  "supercar": {
+    "id": "supercar",
+    "category": "traffic",
+    "display_name": "Mid-Engine Supercar",
+    "note": "NPC traffic supercar (rear plate only, as authored).",
+    "file": "assets/traffic_vehicles/supercar.glb",
+    "res_path": "res://assets/traffic_vehicles/supercar.glb",
+    "file_size_bytes": 4809996,
+    "file_size_mb": 4.59,
+    "source": {
+      "name": "mid-engine-supercar",
+      "title": "Mid-Engine Supercar",
+      "author": "Vinish.Dev",
+      "license": "CC BY 4.0, Vinish.Dev",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "url": "https://models.vinish.dev/realistic-cars/mid-engine-supercar.glb",
+      "page": "https://vinish.dev/free-3d-models/realistic-cars",
+      "copyright": "\"Mid-Engine Supercar\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+      "sha256": "153bb0ff391dbcd816acb2f22cec30e212f65fffd6477ed903a20783cfbc2e3a"
+    },
+    "mirrored": true,
+    "rhd": true,
+    "steering_side": "right",
+    "front_gltf": "+Z",
+    "front_godot": "+Z",
+    "godot": {
+      "import_axes": "Godot 4's glTF importer keeps glTF axes 1:1 (right-handed, +Y up, +Z toward the viewer; no axis swap, no mirror, no extra rotation). The source cars and these RHD conversions have their nose at +Z, so in Godot the nose also points along +Z. Godot's own forward for cameras and Node3D.look_at is -Z, so the model is 'backwards' relative to Godot's -Z convention: rotate PI about Y to get -Z forward, or drive along the +Z basis vector. With front = +Z, the car's left side is +X and its right side is -X; the driver (steering wheel) sits at -X (right-hand drive).",
+      "front": "+Z",
+      "left": "+X",
+      "right": "-X",
+      "up": "+Y",
+      "driver_side": "-X (right-hand drive)",
+      "forward_convention": "-Z is Godot's native forward; model nose is +Z (rotate PI about Y for -Z forward)",
+      "root_node": "supercar",
+      "root_class": "Node3D",
+      "body_node": "Body",
+      "body_class": "MeshInstance3D",
+      "gltf_node_paths": {
+        "body": "Body",
+        "wheels": {
+          "Wheel_FL": "Body/Wheel_FL",
+          "Wheel_FR": "Body/Wheel_FR",
+          "Wheel_RL": "Body/Wheel_RL",
+          "Wheel_RR": "Body/Wheel_RR"
+        },
+        "steering_wheel": "Body/Steering_Wheel",
+        "spare_wheel": null
+      },
+      "imported_node_paths": {
+        "body": "Body",
+        "wheels": {
+          "Wheel_FL": "Body/Wheel_FL",
+          "Wheel_FR": "Body/Wheel_FR",
+          "Wheel_RL": "Body/Wheel_RL",
+          "Wheel_RR": "Body/Wheel_RR"
+        },
+        "steering_wheel": {
+          "path": "Body/Steering",
+          "class": "VehicleWheel3D",
+          "mesh_child_path": "Body/Steering/Steering",
+          "mesh_child_class": "MeshInstance3D"
+        },
+        "spare_wheel": null
+      },
+      "wheel_suffix_import_quirk": "Godot 4.x's scene importer treats node names ending in '_Wheel' / '-Wheel' (case-insensitive) as a VehicleWheel3D import hint: the glTF node 'Steering_Wheel' imports as a VehicleWheel3D named 'Steering' with a child MeshInstance3D also named 'Steering' (likewise 'Spare_Wheel' -> 'Spare'). Wheel_FL/FR/RL/RR do not end in '_Wheel' and import as plain MeshInstance3D nodes. Use godot.imported_node_paths below, call find_child('Steering', true, false), or set 'nodes/use_name_suffixes=false' in the .glb.import file (or Project Settings > Importer Defaults) to keep a plain MeshInstance3D named 'Steering_Wheel'."
+    },
+    "bounds": {
+      "min": [
+        -1.0726,
+        -0.0,
+        -2.2345
+      ],
+      "max": [
+        1.0726,
+        1.16,
+        2.221
+      ],
+      "size": [
+        2.1452,
+        1.16,
+        4.4555
+      ],
+      "center": [
+        0.0,
+        0.58,
+        -0.0067
+      ]
+    },
+    "body_bounds": {
+      "min": [
+        -1.0726,
+        0.065,
+        -2.2345
+      ],
+      "max": [
+        1.0726,
+        1.16,
+        2.221
+      ],
+      "size": [
+        2.1452,
+        1.095,
+        4.4555
+      ],
+      "center": [
+        0.0,
+        0.6125,
+        -0.0067
+      ]
+    },
+    "dimensions": {
+      "length": 4.4555,
+      "width": 2.1452,
+      "height": 1.16
+    },
+    "source_bounds": {
+      "min": [
+        -1.0726,
+        -0.0,
+        -2.2345
+      ],
+      "max": [
+        1.0726,
+        1.16,
+        2.221
+      ],
+      "size": [
+        2.1452,
+        1.16,
+        4.4555
+      ],
+      "center": [
+        0.0,
+        0.58,
+        -0.0067
+      ]
+    },
+    "source_body_bounds": {
+      "min": [
+        -1.0726,
+        0.065,
+        -2.2345
+      ],
+      "max": [
+        1.0726,
+        1.16,
+        2.221
+      ],
+      "size": [
+        2.1452,
+        1.095,
+        4.4555
+      ],
+      "center": [
+        0.0,
+        0.6125,
+        -0.0067
+      ]
+    },
+    "wheelbase": 2.64,
+    "track_front": 1.66,
+    "track_rear": 1.65,
+    "wheel_radius": 0.3425,
+    "wheels": {
+      "Wheel_FL": {
+        "node": "Wheel_FL",
+        "node_path": "Body/Wheel_FL",
+        "godot_node_path": "Body/Wheel_FL",
+        "mesh": "Wheel_Front_Left",
+        "axle": "front",
+        "side": "left",
+        "translation": [
+          0.83,
+          0.33,
+          1.3
+        ],
+        "rotation_quat_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "center": [
+          0.83,
+          0.33,
+          1.3
+        ],
+        "radius": 0.33,
+        "width": 0.2704,
+        "local_bounds": {
+          "min": [
+            -0.1352,
+            -0.33,
+            -0.33
+          ],
+          "max": [
+            0.1352,
+            0.33,
+            0.33
+          ],
+          "size": [
+            0.2704,
+            0.66,
+            0.66
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "bounds": {
+          "min": [
+            0.6948,
+            -0.0,
+            0.97
+          ],
+          "max": [
+            0.9652,
+            0.66,
+            1.63
+          ],
+          "size": [
+            0.2704,
+            0.66,
+            0.66
+          ],
+          "center": [
+            0.83,
+            0.33,
+            1.3
+          ]
+        },
+        "triangles": 10277
+      },
+      "Wheel_FR": {
+        "node": "Wheel_FR",
+        "node_path": "Body/Wheel_FR",
+        "godot_node_path": "Body/Wheel_FR",
+        "mesh": "Wheel_Front_Right",
+        "axle": "front",
+        "side": "right",
+        "translation": [
+          -0.83,
+          0.33,
+          1.3
+        ],
+        "rotation_quat_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "center": [
+          -0.83,
+          0.33,
+          1.3
+        ],
+        "radius": 0.33,
+        "width": 0.2704,
+        "local_bounds": {
+          "min": [
+            -0.1352,
+            -0.33,
+            -0.33
+          ],
+          "max": [
+            0.1352,
+            0.33,
+            0.33
+          ],
+          "size": [
+            0.2704,
+            0.66,
+            0.66
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "bounds": {
+          "min": [
+            -0.9652,
+            -0.0,
+            0.97
+          ],
+          "max": [
+            -0.6948,
+            0.66,
+            1.63
+          ],
+          "size": [
+            0.2704,
+            0.66,
+            0.66
+          ],
+          "center": [
+            -0.83,
+            0.33,
+            1.3
+          ]
+        },
+        "triangles": 10277
+      },
+      "Wheel_RL": {
+        "node": "Wheel_RL",
+        "node_path": "Body/Wheel_RL",
+        "godot_node_path": "Body/Wheel_RL",
+        "mesh": "Wheel_Rear_Left",
+        "axle": "rear",
+        "side": "left",
+        "translation": [
+          0.825,
+          0.355,
+          -1.34
+        ],
+        "rotation_quat_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "center": [
+          0.825,
+          0.355,
+          -1.34
+        ],
+        "radius": 0.355,
+        "width": 0.3604,
+        "local_bounds": {
+          "min": [
+            -0.1802,
+            -0.355,
+            -0.355
+          ],
+          "max": [
+            0.1802,
+            0.355,
+            0.355
+          ],
+          "size": [
+            0.3604,
+            0.71,
+            0.71
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "bounds": {
+          "min": [
+            0.6448,
+            0.0,
+            -1.695
+          ],
+          "max": [
+            1.0052,
+            0.71,
+            -0.985
+          ],
+          "size": [
+            0.3604,
+            0.71,
+            0.71
+          ],
+          "center": [
+            0.825,
+            0.355,
+            -1.34
+          ]
+        },
+        "triangles": 10220
+      },
+      "Wheel_RR": {
+        "node": "Wheel_RR",
+        "node_path": "Body/Wheel_RR",
+        "godot_node_path": "Body/Wheel_RR",
+        "mesh": "Wheel_Rear_Right",
+        "axle": "rear",
+        "side": "right",
+        "translation": [
+          -0.825,
+          0.355,
+          -1.34
+        ],
+        "rotation_quat_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "center": [
+          -0.825,
+          0.355,
+          -1.34
+        ],
+        "radius": 0.355,
+        "width": 0.3604,
+        "local_bounds": {
+          "min": [
+            -0.1802,
+            -0.355,
+            -0.355
+          ],
+          "max": [
+            0.1802,
+            0.355,
+            0.355
+          ],
+          "size": [
+            0.3604,
+            0.71,
+            0.71
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "bounds": {
+          "min": [
+            -1.0052,
+            0.0,
+            -1.695
+          ],
+          "max": [
+            -0.6448,
+            0.71,
+            -0.985
+          ],
+          "size": [
+            0.3604,
+            0.71,
+            0.71
+          ],
+          "center": [
+            -0.825,
+            0.355,
+            -1.34
+          ]
+        },
+        "triangles": 10220
+      }
+    },
+    "wheel_order": [
+      "Wheel_FL",
+      "Wheel_FR",
+      "Wheel_RL",
+      "Wheel_RR"
+    ],
+    "spare_wheel": null,
+    "steering_wheel": {
+      "node": "Steering_Wheel",
+      "node_path": "Body/Steering_Wheel",
+      "mesh": "Steering_Wheel",
+      "godot_node_path": "Body/Steering",
+      "godot_mesh_node_path": "Body/Steering/Steering",
+      "godot_note": "Godot 4.x default import wraps '_Wheel'-suffixed nodes in a VehicleWheel3D: the glTF node 'Steering_Wheel' becomes Node3D 'Body/Steering' (VehicleWheel3D) with child 'Body/Steering/Steering' (MeshInstance3D). With nodes/use_name_suffixes=false it stays 'Body/Steering_Wheel' (MeshInstance3D).",
+      "translation": [
+        -0.35,
+        0.6,
+        0.37
+      ],
+      "rotation_quat_xyzw": [
+        0.156434,
+        -0.0,
+        -0.0,
+        0.987688
+      ],
+      "center": [
+        -0.35,
+        0.6181,
+        0.3749
+      ],
+      "bounds": {
+        "min": [
+          -0.5365,
+          0.4588,
+          0.3108
+        ],
+        "max": [
+          -0.1635,
+          0.7774,
+          0.439
+        ],
+        "size": [
+          0.373,
+          0.3185,
+          0.1282
+        ],
+        "center": [
+          -0.35,
+          0.6181,
+          0.3749
+        ]
+      },
+      "local_bounds": {
+        "min": [
+          -0.1865,
+          -0.1461,
+          -0.0235
+        ],
+        "max": [
+          0.1865,
+          0.1865,
+          0.04
+        ],
+        "size": [
+          0.373,
+          0.3326,
+          0.0635
+        ],
+        "center": [
+          0.0,
+          0.0202,
+          0.0082
+        ]
+      },
+      "diameter": 0.3185,
+      "x": -0.35,
+      "side": "right",
+      "side_rule": "front = +Z, so car right = -X; steering wheel x < 0 means right-hand drive",
+      "triangles": 1516
+    },
+    "paint_materials": [
+      "Paint_Yellow"
+    ],
+    "paint_colors": {
+      "Paint_Yellow": [
+        0.7835,
+        0.3916,
+        0.003,
+        1.0
+      ]
+    },
+    "paint_clearcoat": true,
+    "glass_materials": [
+      "Glass"
+    ],
+    "glass_alpha": {
+      "Glass": {
+        "alpha_mode": "BLEND",
+        "base_color": [
+          0.0052,
+          0.008,
+          0.0103,
+          0.42
+        ]
+      }
+    },
+    "emissive_lamp_materials": [
+      "LED_Red",
+      "LED"
+    ],
+    "emissive_materials": [
+      "LED_Red",
+      "LED",
+      "Screens"
+    ],
+    "lamp_materials": [
+      "Lens",
+      "Lens_Red",
+      "Lamp_Black",
+      "Lamp_Wall",
+      "Lamp_RedDark",
+      "LED_Red",
+      "LED",
+      "Projector",
+      "Reflector"
+    ],
+    "materials": [
+      "Paint_Yellow",
+      "Gap",
+      "Arch",
+      "Under",
+      "Seal",
+      "Plastic",
+      "Piano",
+      "Wiper",
+      "Glass",
+      "Frit",
+      "Chrome",
+      "Alu",
+      "Steel",
+      "Bolt",
+      "Cast",
+      "Exhaust",
+      "Chassis",
+      "Spring",
+      "Damper",
+      "Alloy_Dark",
+      "Alloy_Black",
+      "Cap",
+      "Disc",
+      "Disc_Hat",
+      "Pad",
+      "Caliper_Red",
+      "Caliper_Yellow",
+      "Dark",
+      "Tyre",
+      "Tread_Sport",
+      "Sidewall",
+      "Lens",
+      "Lens_Red",
+      "Lamp_Black",
+      "Lamp_Wall",
+      "Lamp_RedDark",
+      "LED_Red",
+      "LED",
+      "Projector",
+      "Reflector",
+      "Grille_Frame",
+      "Mesh_Hex",
+      "Carbon",
+      "Mirror",
+      "Mirror_Case",
+      "Plate",
+      "Plate_Back",
+      "Trim",
+      "Skin",
+      "Carpet",
+      "Headliner_Dark",
+      "Seat",
+      "Seat_Insert",
+      "Screens",
+      "Screen_Edge",
+      "Speaker",
+      "Belt",
+      "Belt_Red",
+      "Pedal"
+    ],
+    "material_count": 59,
+    "license_plate": {
+      "material": "Plate",
+      "mesh": "Body",
+      "mesh_index": 0,
+      "primitive_index": 38,
+      "triangles": 2,
+      "front": {
+        "present": false
+      },
+      "rear": {
+        "present": true,
+        "center": [
+          0.0,
+          0.6737,
+          -2.2183
+        ],
+        "width": 0.416,
+        "height": 0.0957,
+        "aspect": 4.345,
+        "normal": [
+          0.0,
+          -0.073,
+          -0.9973
+        ],
+        "triangles": 2,
+        "bounds": {
+          "min": [
+            -0.208,
+            0.6258,
+            -2.2218
+          ],
+          "max": [
+            0.208,
+            0.7216,
+            -2.2148
+          ],
+          "size": [
+            0.416,
+            0.0957,
+            0.007
+          ],
+          "center": [
+            0.0,
+            0.6737,
+            -2.2183
+          ]
+        },
+        "uv_u_along_viewer_right": 1.0,
+        "uv_v_down": 1.0,
+        "uv_upright": true,
+        "uv_rect": [
+          0.004,
+          0.506,
+          0.996,
+          0.994
+        ],
+        "atlas_cell": [
+          0.004,
+          0.506,
+          0.996,
+          0.994
+        ]
+      },
+      "texture_image": "indian_plate_atlas",
+      "atlas_px": [
+        640,
+        294
+      ],
+      "back_material": "Plate_Back",
+      "back_primitive_index": 39,
+      "back_triangles": 44,
+      "text": "KA 02 SP 0088",
+      "kind": "private",
+      "front_text": "KA 02 SP 0088",
+      "rear_text": "KA 02 SP 0088",
+      "standalone_png": "res://assets/plates/ka_02_sp_0088.png",
+      "standalone_png_path": "assets/plates/ka_02_sp_0088.png"
+    },
+    "triangles": {
+      "total": 129311,
+      "by_node": {
+        "Body": 86801,
+        "Wheel_FR": 10277,
+        "Wheel_FL": 10277,
+        "Wheel_RR": 10220,
+        "Wheel_RL": 10220,
+        "Steering_Wheel": 1516
+      },
+      "by_mesh": {
+        "Body": 86801,
+        "Wheel_Front_Right": 10277,
+        "Wheel_Rear_Right": 10220,
+        "Steering_Wheel": 1516,
+        "Wheel_Front_Left": 10277,
+        "Wheel_Rear_Left": 10220
+      }
+    },
+    "mesh_count": 6,
+    "primitive_count": 94,
+    "image_count": 19,
+    "extensions_used": [
+      "KHR_materials_clearcoat"
+    ],
+    "modifications": [
+      "Mirrored across the YZ plane from LHD to RHD (positions x -> -x, normals x -> -x, tangents (-x,y,z,-w), triangle winding reversed, node translation x -> -x, node rotation (x,y,z,w) -> (x,-y,-z,w)); no negative scale.",
+      "Swapped Left/Right wheel node names (Wheel_FL <-> Wheel_FR, Wheel_RL <-> Wheel_RR) so left stays +X with front = +Z.",
+      "Baked wheel handedness: left wheels (Wheel_FL, Wheel_RL) reference separate YZ-mirrored left-wheel meshes, so all four wheel nodes have identity rotation, the rim faces outboard on both sides and every wheel spins the same way about +X.",
+      "Replaced license-plate texture with rendered Indian HSRP-style atlas and rebuilt Plate primitive UVs for readable 'KA 02 SP 0088' (private) front and rear.",
+      "Mirrored Screens primitive UVs (u -> 1-u) so dashboard displays stay readable.",
+      "Renamed scene to the vehicle id; refreshed asset copyright/extras metadata."
+    ],
+    "accessory_removal": {
+      "performed": false,
+      "rules": [],
+      "labels": [],
+      "removed_triangles": 0,
+      "removed_components": [],
+      "removed_primitives": []
+    },
+    "checks": {
+      "normal_winding_agreement": 1.0,
+      "source_normal_winding_agreement": 1.0,
+      "signed_volume_body_m3": 4.7822,
+      "source_signed_volume_body_m3": 4.7822,
+      "steering_wheel_x": -0.35,
+      "wheel_x": {
+        "Wheel_FL": 0.83,
+        "Wheel_FR": -0.83,
+        "Wheel_RL": 0.825,
+        "Wheel_RR": -0.825
+      },
+      "plate_uv_upright": true,
+      "steering_wheel_center_x": -0.35,
+      "wheel_rotations_identity": true,
+      "signed_volume_body": 4.7822,
+      "source_signed_volume_body": 4.7822,
+      "ok": true
+    }
+  },
+  "classic_coupe": {
+    "id": "classic_coupe",
+    "category": "traffic",
+    "display_name": "Rear-Engine Sports Coupe",
+    "note": "NPC traffic classic 911-style coupe (rear plate only, as authored).",
+    "file": "assets/traffic_vehicles/classic_coupe.glb",
+    "res_path": "res://assets/traffic_vehicles/classic_coupe.glb",
+    "file_size_bytes": 4647704,
+    "file_size_mb": 4.43,
+    "source": {
+      "name": "rear-engine-sports-coupe",
+      "title": "Rear-Engine Sports Coupe",
+      "author": "Vinish.Dev",
+      "license": "CC BY 4.0, Vinish.Dev",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "url": "https://models.vinish.dev/realistic-cars/rear-engine-sports-coupe.glb",
+      "page": "https://vinish.dev/free-3d-models/realistic-cars",
+      "copyright": "\"Rear-Engine Sports Coupe\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+      "sha256": "ab2e27716de230bd603964772bba723e72a6b6c1aebe9d1bb87cedf9415f078e"
+    },
+    "mirrored": true,
+    "rhd": true,
+    "steering_side": "right",
+    "front_gltf": "+Z",
+    "front_godot": "+Z",
+    "godot": {
+      "import_axes": "Godot 4's glTF importer keeps glTF axes 1:1 (right-handed, +Y up, +Z toward the viewer; no axis swap, no mirror, no extra rotation). The source cars and these RHD conversions have their nose at +Z, so in Godot the nose also points along +Z. Godot's own forward for cameras and Node3D.look_at is -Z, so the model is 'backwards' relative to Godot's -Z convention: rotate PI about Y to get -Z forward, or drive along the +Z basis vector. With front = +Z, the car's left side is +X and its right side is -X; the driver (steering wheel) sits at -X (right-hand drive).",
+      "front": "+Z",
+      "left": "+X",
+      "right": "-X",
+      "up": "+Y",
+      "driver_side": "-X (right-hand drive)",
+      "forward_convention": "-Z is Godot's native forward; model nose is +Z (rotate PI about Y for -Z forward)",
+      "root_node": "classic_coupe",
+      "root_class": "Node3D",
+      "body_node": "Body",
+      "body_class": "MeshInstance3D",
+      "gltf_node_paths": {
+        "body": "Body",
+        "wheels": {
+          "Wheel_FL": "Body/Wheel_FL",
+          "Wheel_FR": "Body/Wheel_FR",
+          "Wheel_RL": "Body/Wheel_RL",
+          "Wheel_RR": "Body/Wheel_RR"
+        },
+        "steering_wheel": "Body/Steering_Wheel",
+        "spare_wheel": null
+      },
+      "imported_node_paths": {
+        "body": "Body",
+        "wheels": {
+          "Wheel_FL": "Body/Wheel_FL",
+          "Wheel_FR": "Body/Wheel_FR",
+          "Wheel_RL": "Body/Wheel_RL",
+          "Wheel_RR": "Body/Wheel_RR"
+        },
+        "steering_wheel": {
+          "path": "Body/Steering",
+          "class": "VehicleWheel3D",
+          "mesh_child_path": "Body/Steering/Steering",
+          "mesh_child_class": "MeshInstance3D"
+        },
+        "spare_wheel": null
+      },
+      "wheel_suffix_import_quirk": "Godot 4.x's scene importer treats node names ending in '_Wheel' / '-Wheel' (case-insensitive) as a VehicleWheel3D import hint: the glTF node 'Steering_Wheel' imports as a VehicleWheel3D named 'Steering' with a child MeshInstance3D also named 'Steering' (likewise 'Spare_Wheel' -> 'Spare'). Wheel_FL/FR/RL/RR do not end in '_Wheel' and import as plain MeshInstance3D nodes. Use godot.imported_node_paths below, call find_child('Steering', true, false), or set 'nodes/use_name_suffixes=false' in the .glb.import file (or Project Settings > Importer Defaults) to keep a plain MeshInstance3D named 'Steering_Wheel'."
+    },
+    "bounds": {
+      "min": [
+        -0.9979,
+        -0.0,
+        -2.1903
+      ],
+      "max": [
+        0.9979,
+        1.2595,
+        2.1452
+      ],
+      "size": [
+        1.9958,
+        1.2595,
+        4.3354
+      ],
+      "center": [
+        0.0,
+        0.6298,
+        -0.0226
+      ]
+    },
+    "body_bounds": {
+      "min": [
+        -0.9979,
+        0.09,
+        -2.1903
+      ],
+      "max": [
+        0.9979,
+        1.2595,
+        2.1452
+      ],
+      "size": [
+        1.9958,
+        1.1695,
+        4.3354
+      ],
+      "center": [
+        0.0,
+        0.6748,
+        -0.0226
+      ]
+    },
+    "dimensions": {
+      "length": 4.3354,
+      "width": 1.9958,
+      "height": 1.2595
+    },
+    "source_bounds": {
+      "min": [
+        -0.9979,
+        -0.0,
+        -2.1903
+      ],
+      "max": [
+        0.9979,
+        1.2595,
+        2.1452
+      ],
+      "size": [
+        1.9958,
+        1.2595,
+        4.3354
+      ],
+      "center": [
+        0.0,
+        0.6298,
+        -0.0226
+      ]
+    },
+    "source_body_bounds": {
+      "min": [
+        -0.9979,
+        0.09,
+        -2.1903
+      ],
+      "max": [
+        0.9979,
+        1.2595,
+        2.1452
+      ],
+      "size": [
+        1.9958,
+        1.1695,
+        4.3354
+      ],
+      "center": [
+        0.0,
+        0.6748,
+        -0.0226
+      ]
+    },
+    "wheelbase": 2.46,
+    "track_front": 1.544,
+    "track_rear": 1.57,
+    "wheel_radius": 0.3425,
+    "wheels": {
+      "Wheel_FL": {
+        "node": "Wheel_FL",
+        "node_path": "Body/Wheel_FL",
+        "godot_node_path": "Body/Wheel_FL",
+        "mesh": "Wheel_Front_Left",
+        "axle": "front",
+        "side": "left",
+        "translation": [
+          0.772,
+          0.335,
+          1.24
+        ],
+        "rotation_quat_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "center": [
+          0.772,
+          0.335,
+          1.24
+        ],
+        "radius": 0.335,
+        "width": 0.2604,
+        "local_bounds": {
+          "min": [
+            -0.1302,
+            -0.335,
+            -0.335
+          ],
+          "max": [
+            0.1302,
+            0.335,
+            0.335
+          ],
+          "size": [
+            0.2604,
+            0.67,
+            0.67
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "bounds": {
+          "min": [
+            0.6418,
+            -0.0,
+            0.905
+          ],
+          "max": [
+            0.9022,
+            0.67,
+            1.575
+          ],
+          "size": [
+            0.2604,
+            0.67,
+            0.67
+          ],
+          "center": [
+            0.772,
+            0.335,
+            1.24
+          ]
+        },
+        "triangles": 10322
+      },
+      "Wheel_FR": {
+        "node": "Wheel_FR",
+        "node_path": "Body/Wheel_FR",
+        "godot_node_path": "Body/Wheel_FR",
+        "mesh": "Wheel_Front_Right",
+        "axle": "front",
+        "side": "right",
+        "translation": [
+          -0.772,
+          0.335,
+          1.24
+        ],
+        "rotation_quat_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "center": [
+          -0.772,
+          0.335,
+          1.24
+        ],
+        "radius": 0.335,
+        "width": 0.2604,
+        "local_bounds": {
+          "min": [
+            -0.1302,
+            -0.335,
+            -0.335
+          ],
+          "max": [
+            0.1302,
+            0.335,
+            0.335
+          ],
+          "size": [
+            0.2604,
+            0.67,
+            0.67
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "bounds": {
+          "min": [
+            -0.9022,
+            -0.0,
+            0.905
+          ],
+          "max": [
+            -0.6418,
+            0.67,
+            1.575
+          ],
+          "size": [
+            0.2604,
+            0.67,
+            0.67
+          ],
+          "center": [
+            -0.772,
+            0.335,
+            1.24
+          ]
+        },
+        "triangles": 10322
+      },
+      "Wheel_RL": {
+        "node": "Wheel_RL",
+        "node_path": "Body/Wheel_RL",
+        "godot_node_path": "Body/Wheel_RL",
+        "mesh": "Wheel_Rear_Left",
+        "axle": "rear",
+        "side": "left",
+        "translation": [
+          0.785,
+          0.35,
+          -1.22
+        ],
+        "rotation_quat_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "center": [
+          0.785,
+          0.35,
+          -1.22
+        ],
+        "radius": 0.35,
+        "width": 0.3204,
+        "local_bounds": {
+          "min": [
+            -0.1602,
+            -0.35,
+            -0.35
+          ],
+          "max": [
+            0.1602,
+            0.35,
+            0.35
+          ],
+          "size": [
+            0.3204,
+            0.7,
+            0.7
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "bounds": {
+          "min": [
+            0.6248,
+            0.0,
+            -1.57
+          ],
+          "max": [
+            0.9452,
+            0.7,
+            -0.87
+          ],
+          "size": [
+            0.3204,
+            0.7,
+            0.7
+          ],
+          "center": [
+            0.785,
+            0.35,
+            -1.22
+          ]
+        },
+        "triangles": 10330
+      },
+      "Wheel_RR": {
+        "node": "Wheel_RR",
+        "node_path": "Body/Wheel_RR",
+        "godot_node_path": "Body/Wheel_RR",
+        "mesh": "Wheel_Rear_Right",
+        "axle": "rear",
+        "side": "right",
+        "translation": [
+          -0.785,
+          0.35,
+          -1.22
+        ],
+        "rotation_quat_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "center": [
+          -0.785,
+          0.35,
+          -1.22
+        ],
+        "radius": 0.35,
+        "width": 0.3204,
+        "local_bounds": {
+          "min": [
+            -0.1602,
+            -0.35,
+            -0.35
+          ],
+          "max": [
+            0.1602,
+            0.35,
+            0.35
+          ],
+          "size": [
+            0.3204,
+            0.7,
+            0.7
+          ],
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "bounds": {
+          "min": [
+            -0.9452,
+            0.0,
+            -1.57
+          ],
+          "max": [
+            -0.6248,
+            0.7,
+            -0.87
+          ],
+          "size": [
+            0.3204,
+            0.7,
+            0.7
+          ],
+          "center": [
+            -0.785,
+            0.35,
+            -1.22
+          ]
+        },
+        "triangles": 10330
+      }
+    },
+    "wheel_order": [
+      "Wheel_FL",
+      "Wheel_FR",
+      "Wheel_RL",
+      "Wheel_RR"
+    ],
+    "spare_wheel": null,
+    "steering_wheel": {
+      "node": "Steering_Wheel",
+      "node_path": "Body/Steering_Wheel",
+      "mesh": "Steering_Wheel",
+      "godot_node_path": "Body/Steering",
+      "godot_mesh_node_path": "Body/Steering/Steering",
+      "godot_note": "Godot 4.x default import wraps '_Wheel'-suffixed nodes in a VehicleWheel3D: the glTF node 'Steering_Wheel' becomes Node3D 'Body/Steering' (VehicleWheel3D) with child 'Body/Steering/Steering' (MeshInstance3D). With nodes/use_name_suffixes=false it stays 'Body/Steering_Wheel' (MeshInstance3D).",
+      "translation": [
+        -0.34,
+        0.69,
+        0.1
+      ],
+      "rotation_quat_xyzw": [
+        0.173648,
+        -0.0,
+        -0.0,
+        0.984808
+      ],
+      "center": [
+        -0.34,
+        0.69,
+        0.1
+      ],
+      "bounds": {
+        "min": [
+          -0.5315,
+          0.5097,
+          0.0237
+        ],
+        "max": [
+          -0.1485,
+          0.8703,
+          0.1763
+        ],
+        "size": [
+          0.383,
+          0.3606,
+          0.1527
+        ],
+        "center": [
+          -0.34,
+          0.69,
+          0.1
+        ]
+      },
+      "local_bounds": {
+        "min": [
+          -0.1915,
+          -0.1915,
+          -0.0235
+        ],
+        "max": [
+          0.1915,
+          0.1915,
+          0.04
+        ],
+        "size": [
+          0.383,
+          0.383,
+          0.0635
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.0082
+        ]
+      },
+      "diameter": 0.3606,
+      "x": -0.34,
+      "side": "right",
+      "side_rule": "front = +Z, so car right = -X; steering wheel x < 0 means right-hand drive",
+      "triangles": 1588
+    },
+    "paint_materials": [
+      "Paint_Green"
+    ],
+    "paint_colors": {
+      "Paint_Green": [
+        0.008,
+        0.0423,
+        0.0252,
+        1.0
+      ]
+    },
+    "paint_clearcoat": true,
+    "glass_materials": [
+      "Glass"
+    ],
+    "glass_alpha": {
+      "Glass": {
+        "alpha_mode": "BLEND",
+        "base_color": [
+          0.0052,
+          0.008,
+          0.0103,
+          0.42
+        ]
+      }
+    },
+    "emissive_lamp_materials": [
+      "LED_Red",
+      "LED",
+      "Lamp_Amber"
+    ],
+    "emissive_materials": [
+      "LED_Red",
+      "LED",
+      "Lamp_Amber",
+      "Screens"
+    ],
+    "lamp_materials": [
+      "Lens",
+      "Lens_Red",
+      "Lamp_Black",
+      "Lamp_Wall",
+      "Lamp_RedDark",
+      "LED_Red",
+      "LED",
+      "Lamp_Amber",
+      "Projector",
+      "Reflector"
+    ],
+    "materials": [
+      "Paint_Green",
+      "Gap",
+      "Arch",
+      "Under",
+      "Seal",
+      "Plastic",
+      "Piano",
+      "Wiper",
+      "Handle_Cup",
+      "Glass",
+      "Frit",
+      "Chrome",
+      "Alu",
+      "Steel",
+      "Bolt",
+      "Cast",
+      "Exhaust",
+      "Chassis",
+      "Spring",
+      "Damper",
+      "Alloy",
+      "Alloy_Dark",
+      "Alloy_Black",
+      "Cap",
+      "Disc",
+      "Disc_Hat",
+      "Pad",
+      "Caliper_Yellow",
+      "Dark",
+      "Tyre",
+      "Tread_Sport",
+      "Sidewall",
+      "Lens",
+      "Lens_Red",
+      "Lamp_Black",
+      "Lamp_Wall",
+      "Lamp_RedDark",
+      "LED_Red",
+      "LED",
+      "Lamp_Amber",
+      "Projector",
+      "Reflector",
+      "Grille_Frame",
+      "Mesh_Hex",
+      "Mirror",
+      "Mirror_Case",
+      "Plate",
+      "Plate_Back",
+      "Trim",
+      "Skin",
+      "Carpet",
+      "Headliner_Dark",
+      "Seat_Tan",
+      "Seat_Insert_Tan",
+      "Screens",
+      "Screen_Edge",
+      "Speaker",
+      "Belt",
+      "Belt_Red",
+      "Pedal"
+    ],
+    "material_count": 60,
+    "license_plate": {
+      "material": "Plate",
+      "mesh": "Body",
+      "mesh_index": 0,
+      "primitive_index": 38,
+      "triangles": 2,
+      "front": {
+        "present": false
+      },
+      "rear": {
+        "present": true,
+        "center": [
+          0.0,
+          0.5793,
+          -2.1879
+        ],
+        "width": 0.516,
+        "height": 0.1079,
+        "aspect": 4.782,
+        "normal": [
+          0.0,
+          -0.0436,
+          -0.999
+        ],
+        "triangles": 2,
+        "bounds": {
+          "min": [
+            -0.258,
+            0.5254,
+            -2.1903
+          ],
+          "max": [
+            0.258,
+            0.6333,
+            -2.1855
+          ],
+          "size": [
+            0.516,
+            0.1079,
+            0.0047
+          ],
+          "center": [
+            0.0,
+            0.5793,
+            -2.1879
+          ]
+        },
+        "uv_u_along_viewer_right": 1.0,
+        "uv_v_down": 1.0,
+        "uv_upright": true,
+        "uv_rect": [
+          0.004,
+          0.506,
+          0.996,
+          0.994
+        ],
+        "atlas_cell": [
+          0.004,
+          0.506,
+          0.996,
+          0.994
+        ]
+      },
+      "texture_image": "indian_plate_atlas",
+      "atlas_px": [
+        640,
+        268
+      ],
+      "back_material": "Plate_Back",
+      "back_primitive_index": 39,
+      "back_triangles": 44,
+      "text": "KA 04 CL 1965",
+      "kind": "private",
+      "front_text": "KA 04 CL 1965",
+      "rear_text": "KA 04 CL 1965",
+      "standalone_png": "res://assets/plates/ka_04_cl_1965.png",
+      "standalone_png_path": "assets/plates/ka_04_cl_1965.png"
+    },
+    "triangles": {
+      "total": 130463,
+      "by_node": {
+        "Body": 87571,
+        "Wheel_FR": 10322,
+        "Wheel_FL": 10322,
+        "Wheel_RR": 10330,
+        "Wheel_RL": 10330,
+        "Steering_Wheel": 1588
+      },
+      "by_mesh": {
+        "Body": 87571,
+        "Wheel_Front_Right": 10322,
+        "Wheel_Rear_Right": 10330,
+        "Steering_Wheel": 1588,
+        "Wheel_Front_Left": 10322,
+        "Wheel_Rear_Left": 10330
+      }
+    },
+    "mesh_count": 6,
+    "primitive_count": 94,
+    "image_count": 17,
+    "extensions_used": [
+      "KHR_materials_clearcoat"
+    ],
+    "modifications": [
+      "Mirrored across the YZ plane from LHD to RHD (positions x -> -x, normals x -> -x, tangents (-x,y,z,-w), triangle winding reversed, node translation x -> -x, node rotation (x,y,z,w) -> (x,-y,-z,w)); no negative scale.",
+      "Swapped Left/Right wheel node names (Wheel_FL <-> Wheel_FR, Wheel_RL <-> Wheel_RR) so left stays +X with front = +Z.",
+      "Baked wheel handedness: left wheels (Wheel_FL, Wheel_RL) reference separate YZ-mirrored left-wheel meshes, so all four wheel nodes have identity rotation, the rim faces outboard on both sides and every wheel spins the same way about +X.",
+      "Replaced license-plate texture with rendered Indian HSRP-style atlas and rebuilt Plate primitive UVs for readable 'KA 04 CL 1965' (private) front and rear.",
+      "Mirrored Screens primitive UVs (u -> 1-u) so dashboard displays stay readable.",
+      "Renamed scene to the vehicle id; refreshed asset copyright/extras metadata."
+    ],
+    "accessory_removal": {
+      "performed": false,
+      "rules": [],
+      "labels": [],
+      "removed_triangles": 0,
+      "removed_components": [],
+      "removed_primitives": []
+    },
+    "checks": {
+      "normal_winding_agreement": 1.0,
+      "source_normal_winding_agreement": 1.0,
+      "signed_volume_body_m3": 4.8156,
+      "source_signed_volume_body_m3": 4.8156,
+      "steering_wheel_x": -0.34,
+      "wheel_x": {
+        "Wheel_FL": 0.772,
+        "Wheel_FR": -0.772,
+        "Wheel_RL": 0.785,
+        "Wheel_RR": -0.785
+      },
+      "plate_uv_upright": true,
+      "steering_wheel_center_x": -0.34,
+      "wheel_rotations_identity": true,
+      "signed_volume_body": 4.8156,
+      "source_signed_volume_body": 4.8156,
+      "ok": true
+    }
+  }
+}
