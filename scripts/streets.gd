@@ -58,6 +58,7 @@ func build(w: GameWorld) -> void:
 	w._multimesh(cube,bulbs,[],w.shop_glow)
 
 func frontage(park: bool) -> void:
+	world.pedestrians.populate(frame,park)
 	box(8.3,0.1,0,4.5,0.2,67.8,"b6a393")
 	for k in 48:
 		box(6.08,0.16,(k-23.5)*1.4,0.24,0.25,1.4,"252629" if k%2 else "ffc239")

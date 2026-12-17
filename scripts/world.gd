@@ -27,6 +27,8 @@ func ring_r(t: float) -> float:
 const LAKE_C := Vector2(-430.0, 420.0)
 const LAKE_R := 170.0
 var lake_y := 0.0
+var greenery := preload("res://scripts/greenery.gd").new()
+var pedestrians := preload("res://scripts/pedestrians.gd").new()
 var grip := 1.0
 const Models = preload("res://scripts/models.gd")
 var road_mat: ShaderMaterial
@@ -80,7 +82,8 @@ func _base_height(x: float, z: float) -> float:
 			+ cos(z * 0.012 - x * 0.005) * 4.0
 			+ sin((x - z) * 0.0021) * 14.0 + 8.0) * f
 	var edge := smoothstep(1050.0, 1500.0, maxf(absf(x), absf(z)))
-	return hgt + edge * 160.0
+	var ridge := 212.0+72.0*sin(x*0.011+z*0.009)+35.0*sin(z*0.028-x*0.025)+15.0*sin(x*0.083+z*0.037)
+	return hgt + edge*ridge
 
 
 func normal_at(x: float, z: float) -> Vector3:
@@ -94,9 +97,11 @@ func build() -> void:
 	_make_roads()
 	_build_terrain()
 	_build_road_mesh()
+	add_child(pedestrians)
 	_build_city()
 	_build_lamps()
 	_build_trees()
+	greenery.build(self)
 	_build_lake()
 
 
@@ -277,31 +282,9 @@ func _build_road_mesh() -> void:
 	add_child(mi)
 
 func _build_terrain() -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	const N := 520
-	for j in N+1:
-		for i in N+1:
-			var x := (i-N/2)*6.0
-			var z := (j-N/2)*6.0
-			var normal := normal_at(x,z)
-			var h := height(x,z)
-			var col := Color("779648").lerp(Color("b19c68"),0.5+0.5*sin(x*0.013+cos(z*0.02)))
-			if maxf(absf(x),absf(z))<260:
-				col = Color("c6b89e")
-			if h>70:
-				col = col.lerp(Color.WHITE,smoothstep(70,130,h))
-			st.set_color(col.lightened(0.42))
-			st.set_normal(normal)
-			st.add_vertex(Vector3(x,h,z))
-			if i<N and j<N:
-				var idx := j*(N+1)+i
-				for v in [0,1,N+1,1,N+2,N+1]:
-					st.add_index(idx+v)
-	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
+	mat.albedo_color = Color(0.82,1.05,0.84)
 	mat.albedo_texture = load("res://assets/grass_ground_diff.jpg")
 	mat.uv1_triplanar = true
 	mat.uv1_world_triplanar = true
@@ -311,9 +294,33 @@ func _build_terrain() -> void:
 	mat.normal_texture = load("res://assets/grass_ground_nor_gl.jpg")
 	mat.normal_scale = 0.68
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mi.material_override = mat
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
+	# Chunk the grid so terrain behind the camera can be culled.
+	const N := 40
+	for tz in 13:
+		for tx in 13:
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			for j in N+1:
+				for i in N+1:
+					var x := (tx*N+i-260)*6.0
+					var z := (tz*N+j-260)*6.0
+					var h := height(x,z)
+					var col := Color("3b6c40").lerp(Color("bcb552"),0.5+0.32*sin(x*0.024+cos(z*0.032))+0.17*cos(z*0.058+x*0.037))
+					if maxf(absf(x),absf(z))<260:
+						col = Color("c6b89e")
+					col = col.lerp(Color("817e75"),smoothstep(70,240,h))
+					st.set_color(col)
+					st.set_normal(normal_at(x,z))
+					st.add_vertex(Vector3(x,h,z))
+					if i<N and j<N:
+						var idx := j*(N+1)+i
+						for v in [0,1,N+1,1,N+2,N+1]:
+							st.add_index(idx+v)
+			var mi := MeshInstance3D.new()
+			mi.mesh = st.commit()
+			mi.material_override = mat
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(mi)
 
 
 # ----------------------------------------------------------------- city ----
@@ -393,6 +400,8 @@ func _add_tree_at(x: float, z: float) -> void:
 	var dim := Vector3(4.4,8.3,4.4) if palm else Vector3(6.4,7.7,6.4)
 	var scale := rng.randf_range(0.78,1.09) if urban else s
 	var pose := Transform3D(Basis(Vector3.UP,rng.randf()*TAU),Vector3(x,h-0.25,z))
+	if not palm:
+		greenery.crown(pose,scale)
 	Models.place(self,tree_id,dim*scale,pose,260 if urban else 390)
 
 

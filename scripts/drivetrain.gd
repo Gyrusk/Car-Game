@@ -19,6 +19,7 @@ var inertia := 0.15
 var wheel_inertia := 2.6
 var peak_torque := 0.0
 var load_fraction := 0.0
+var last_road_speed := NAN
 var idle_base := 0.1
 var idle_assist := 0.3
 var max_clutch := 200.0
@@ -41,7 +42,8 @@ var clutch_locked := false
 var tire_slipping := false
 var lug := 0.0
 var over_rev := false
-var rough := 0.0
+var pulse_phase := 0.0
+var shudder := 0.0
 var events: Array[String] = []
 
 
@@ -167,7 +169,10 @@ func step(dt: float, u: float, mass: float, radius: float, traction: float, brak
 	var r := rpm()
 	# Combustion stability falls as crank speed drops under sustained load.
 	# Clutch reaction includes grade, brakes, resistance and reflected inertia.
-	var cutoff := lerpf(stall_rpm, idle_rpm * (0.72 if spec.diesel else 0.81), load_fraction)
+	var coupled := smoothstep(0.63,0.98,engagement) if gear != 0 else 0.0
+	var strain := maxf(load_fraction, throttle*coupled)
+	var cutoff := lerpf(stall_rpm, idle_rpm*(0.72 if spec.diesel else 0.80), strain)
+	pulse_phase = fmod(pulse_phase + engine_w*dt*0.5,TAU)
 	var thr := 0.0
 	if state == "running":
 		if r > redline:
@@ -175,14 +180,20 @@ func step(dt: float, u: float, mass: float, radius: float, traction: float, brak
 		elif r < redline - 220.0:
 			fuel_cut = false
 		# idle control valve: holds idle, but has limited strength, so a heavy load stalls it
-		var boost := idle_assist * clampf((idle_rpm-r)/105.0,0,1)
+		# Accelerator and idle governor share the same torque budget.
+		# Launch support fades out before the pedal is fully released.
+		var droop := clampf((idle_rpm-r)/105.0,0,1)
 		var gov := idle_base * clampf(1.0+(idle_rpm-r)/140.0,0,1)
-		var stability := smoothstep(stall_rpm*0.83, idle_rpm*0.88, r)
-		thr = minf(1.0,maxf(throttle, gov) + boost) * stability
+		var launch := (1.0-coupled)*minf(throttle,0.30) if gear!=0 else 0.0
+		var stability := smoothstep(stall_rpm*0.88,idle_rpm*0.94,r)
+		thr = maxf(throttle,gov+idle_assist*droop)
+		thr = minf(1.0,thr+launch*droop)*stability
 		if fuel_cut:
 			thr = 0.0
-		if lug > 0.05:
-			thr *= 1.0 - lug * 0.4 * rough # misfiring / shuddering
+		if lug>0.0:
+			# Irregular firing under load, synchronous with the four-stroke cycle.
+			var ripple := 0.5 + 0.32*sin(pulse_phase*spec.cyl) + 0.18*sin(pulse_phase)
+			thr *= 1.0-lug*0.78*ripple
 	else:
 		fuel_cut = false
 	eff_throttle = thr
@@ -242,12 +253,19 @@ func step(dt: float, u: float, mass: float, radius: float, traction: float, brak
 		if absf(p) > cap_t:
 			p = clampf(p, -cap_t, cap_t)
 			tire_slipping = true
+	# Loss of road speed between solves includes rolling resistance, grade,
+	# aero and the undriven brakes. Convert that to crank torque demand.
 	var transmitted := absf(j) / dt
+	if not is_nan(last_road_speed) and clutch_locked and not tire_slipping and absf(g)>0.0:
+		var decel := clampf((last_road_speed-u)*signf(u)/dt,0.0,12.0)
+		var required := (mass*decel*radius+brake_torque)/absf(g)
+		transmitted = maxf(transmitted,required)
 	var demand := clampf(transmitted / maxf(curve(r),1.0),0.0,1.0)
 	load_fraction = lerpf(load_fraction,demand,1.0-exp(-dt*18.0))
 	engine_w -= j / ie
 	wheel_w += g * j / iw - p * rr / iw
 	u += p / mass
+	last_road_speed = u
 	if engine_w < 0.0:
 		engine_w = 0.0
 
@@ -276,9 +294,14 @@ func step(dt: float, u: float, mass: float, radius: float, traction: float, brak
 				state = "running"
 				events.append("bump")
 
-	if state == "running" and gear != 0 and engagement > 0.5:
-		var threshold := idle_rpm * (0.91 + 0.55 * maxf(throttle,load_fraction))
-		lug = clampf((threshold-r)/(threshold-cutoff),0.0,1.0)
+	if state == "running" and coupled>0:
+		# Below idle even modest road load can upset combustion. At high
+		# demand, lugging starts earlier, particularly on small petrol engines.
+		var threshold := idle_rpm*(0.99 + (0.55 if spec.diesel else 0.82)*strain)
+		var deficit := clampf((threshold-r)/maxf(1.0,threshold-cutoff),0,1)
+		lug = coupled*deficit
+		shudder = lug*(0.72*sin(pulse_phase)+0.28*sin(pulse_phase*spec.cyl))
 	else:
 		lug = 0.0
+		shudder = 0.0
 	return u

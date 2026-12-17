@@ -19,6 +19,7 @@ var cars: Array = CarData.all()
 var settings := {"car": 0, "need_clutch": true, "bite_marker": false, "rumble": 1.0, "steer": 1.0, "mph": false, "cam": 0, "layout": 0, "time": 0, "weather": 0, "gfx": 0}
 var menu_open := true
 var cam_yaw := 0.0
+var chase_offset := Vector3.ZERO
 var look_off := 0.0
 var cam_pos := Vector3.ZERO
 
@@ -132,6 +133,7 @@ func _process(delta: float) -> void:
 		menu.handle(inp)
 	else:
 		_gameplay_buttons()
+	world.pedestrians.advance(0.0 if menu_open else delta,car.position)
 	_update_camera(delta)
 	atmo.update(delta, car.global_position, cam.global_position)
 	world.set_wet(atmo.wet)
@@ -259,19 +261,23 @@ func _update_camera(delta: float) -> void:
 	if car.body.visible != (mode >= 2):
 		car.set_view(mode)
 	var shake := Vector3.ZERO
-	var sh := car.dt.lug * 0.04 + (1.0 - car.surface) * minf(absf(car.u) * 0.0015, 0.03) + haptics.impact_level * 0.08
+	var sh := (1.0 - car.surface) * minf(absf(car.u) * 0.0015, 0.03) + haptics.impact_level * 0.08
 	if sh > 0.0 and not menu_open:
 		shake = Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * sh
+	if not menu_open:
+		shake += gt.basis*Vector3(0.022,0.036,0.015)*car.dt.shudder
 	if mode <= 1:
-		var dist := 5.85 if mode == 0 else 11.5
-		var hgt := 1.42 if mode == 0 else 3.8
+		var dist := 6.12 if mode == 0 else 11.5
+		var hgt := 1.16 if mode == 0 else 3.8
 		if car.spec["style"] == "pickup":
 			dist += 1.2
 			hgt += 0.5
 		cam_yaw = lerp_angle(cam_yaw, car.yaw + look_off, 1.0 - exp(-delta * 5.0))
 		var dirv := Vector3(sin(cam_yaw), 0.0, cos(cam_yaw))
 		var tgt := gt.origin + Vector3.UP * 1.2
-		var desired := tgt - dirv * dist + Vector3.UP * hgt
+		var suspension := Vector3(clampf(car.ay*0.027,-0.27,0.27),clampf(-car.ax*0.015,-0.1,0.15),clampf(car.ax*0.032,-0.26,0.25))
+		chase_offset = chase_offset.lerp(suspension,1.0-exp(-delta*6.0))
+		var desired := tgt - dirv * dist + Vector3.UP * hgt + gt.basis*chase_offset
 		desired.y = maxf(desired.y, world.height(desired.x, desired.z) + 0.8)
 		# Hide vehicles that come between the chase camera and our roof.
 		for npc in traffic.fleet:

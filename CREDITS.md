@@ -25,6 +25,18 @@ The GLB source files below are distributed under [CC0 1.0](https://creativecommo
 - [silver-city-car](https://mint.gg/free-3d-models/silver-city-car)
 - [supercar](https://mint.gg/free-3d-models/supercar)
 
+### Pedestrians
+
+The city uses these [CC0 everyday people models](https://mint.gg/free-3d-models/collection/everyday-people/realistic) with in-game walking and arm motion.
+
+- [indian-old-woman-in-sari](https://mint.gg/free-3d-models/indian-old-woman-in-sari)
+- [woman-in-traditional-sari](https://mint.gg/free-3d-models/woman-in-traditional-sari)
+- [man-in-casual-clothes](https://mint.gg/free-3d-models/man-in-casual-clothes)
+- [young-man-in-white-t-shirt](https://mint.gg/free-3d-models/young-man-in-white-t-shirt)
+- [woman-in-casual-clothes](https://mint.gg/free-3d-models/woman-in-casual-clothes)
+- [middle-aged-man](https://mint.gg/free-3d-models/middle-aged-man)
+- [woman-with-shopping-bags](https://mint.gg/free-3d-models/woman-with-shopping-bags)
+
 ## Poly Haven
 
 [CC0 license](https://polyhaven.com/license)

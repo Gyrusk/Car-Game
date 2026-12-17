@@ -46,7 +46,7 @@ func build() -> void:
 	env.ssao_light_affect = 0.6
 	env.ssil_enabled = true
 	env.ssr_enabled = true
-	env.ssr_max_steps = 96
+	env.ssr_max_steps = 32
 	env.ssr_fade_in = 0.1
 	env.ssr_fade_out = 2.5
 	env.glow_enabled = true
@@ -63,7 +63,7 @@ func build() -> void:
 	env.volumetric_fog_anisotropy = 0.6
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 1.12
-	env.adjustment_contrast = 1.13
+	env.adjustment_contrast = 1.075
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -71,7 +71,7 @@ func build() -> void:
 	sun = DirectionalLight3D.new()
 	sun.shadow_enabled = true
 	sun.shadow_blur = 1.0
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.light_angular_distance = 0.6
 	sun.light_volumetric_fog_energy = 1.0
 	add_child(sun)
@@ -113,34 +113,18 @@ func build() -> void:
 func apply_quality(q: int) -> void:
 	quality = q
 	var vp := get_viewport()
-	match q:
-		0:
-			vp.msaa_3d = Viewport.MSAA_4X
-			vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
-			env.ssr_enabled = true
-			env.ssil_enabled = true
-			env.ssao_enabled = true
-			env.volumetric_fog_enabled = true
-			sun.directional_shadow_max_distance = 320.0
-			RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH)
-		1:
-			vp.msaa_3d = Viewport.MSAA_2X
-			vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
-			env.ssr_enabled = true
-			env.ssil_enabled = false
-			env.ssao_enabled = true
-			env.volumetric_fog_enabled = true
-			sun.directional_shadow_max_distance = 220.0
-			RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)
-		_:
-			vp.msaa_3d = Viewport.MSAA_DISABLED
-			vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
-			env.ssr_enabled = false
-			env.ssil_enabled = false
-			env.ssao_enabled = false
-			env.volumetric_fog_enabled = false
-			sun.directional_shadow_max_distance = 140.0
-			RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_LOW)
+	# Temporal AA stabilizes specular detail without four multisampled buffers.
+	vp.msaa_3d = Viewport.MSAA_DISABLED
+	vp.use_taa = q != 2
+	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if q==2 else Viewport.SCREEN_SPACE_AA_DISABLED
+	vp.mesh_lod_threshold = [2.2,3.25,5.0][q]
+	env.ssr_enabled = false
+	env.ssil_enabled = false
+	env.ssao_enabled = q!=2
+	env.volumetric_fog_enabled = false
+	sun.directional_shadow_max_distance = [105.0,75.0,50.0][q]
+	moon.directional_shadow_max_distance = sun.directional_shadow_max_distance
+	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM if q==0 else RenderingServer.SHADOW_QUALITY_SOFT_LOW)
 
 
 func set_time_mode(m: int) -> void:
@@ -159,7 +143,7 @@ func update(delta: float, focus: Vector3, cam_pos: Vector3) -> void:
 	if time_mode == 0:
 		tod = fmod(tod + delta * 24.0 / (DAY_MINUTES * 60.0), 24.0)
 	var target_over := 0.0
-	var cover := 0.35
+	var cover := 0.49
 	if weather == 1:
 		target_over = 0.55
 		cover = 0.75
@@ -170,14 +154,14 @@ func update(delta: float, focus: Vector3, cam_pos: Vector3) -> void:
 	wet = move_toward(wet, 1.0 if weather == 2 else 0.0, delta * (0.12 if weather == 2 else 0.04))
 
 	var ang := (tod - 6.0) / 12.0 * PI
-	var s := Vector3(cos(ang)*0.48, sin(ang) * 0.92, 0.85).normalized()
+	var s := Vector3(cos(ang)*0.84+0.22, sin(ang)*0.96, 0.56).normalized()
 	night = clampf(1.0 - (s.y + 0.06) / 0.22, 0.0, 1.0)
 	var day := 1.0 - night
 	var low := clampf(1.0 - s.y * 3.0, 0.0, 1.0)
 	sun.visible = s.y > -0.04
 	if sun.visible:
 		sun.basis = Basis.looking_at(-s, Vector3.UP if absf(s.y) < 0.98 else Vector3.FORWARD)
-	sun.light_energy = 3.6 * clampf(s.y * 5.0, 0.0, 1.0) * (1.0 - 0.7 * overcast)
+	sun.light_energy = 2.85 * clampf(s.y * 5.0, 0.0, 1.0) * (1.0 - 0.7 * overcast)
 	sun.light_color = Color(1.0, 0.88, 0.72).lerp(Color(1.0, 0.6, 0.35), low)
 	moon.visible = night > 0.05
 	if moon.visible:
@@ -188,11 +172,12 @@ func update(delta: float, focus: Vector3, cam_pos: Vector3) -> void:
 	moon.global_position = focus
 
 	env.ambient_light_sky_contribution = lerpf(1.0, 0.09, night)
-	env.ambient_light_energy = lerpf(0.49, 1.15, night)
+	env.ambient_light_energy = lerpf(0.57, 1.15, night)
 	env.tonemap_exposure = lerpf(1.0, 1.48, night) * lerpf(1.0, 1.15, overcast)
 	var haze_day := Color(0.68, 0.76, 0.86).lerp(Color(0.95, 0.65, 0.45), low * day * 0.6).lerp(Color(0.55, 0.58, 0.62), overcast)
 	env.fog_light_color = haze_day.lerp(Color(0.03, 0.04, 0.07), night)
-	env.fog_density = lerpf(0.0022, 0.0042, overcast * overcast) + night * 0.0003
+	env.fog_density = lerpf(0.00135, 0.0042, overcast * overcast) + night * 0.0003
+	env.ssr_enabled = quality==0 and wet>0.1
 	env.volumetric_fog_density = lerpf(0.003, 0.016, overcast * overcast) + night * 0.0008
 	env.volumetric_fog_albedo = Color(0.9, 0.92, 0.95)
 

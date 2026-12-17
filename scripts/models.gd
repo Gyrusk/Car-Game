@@ -22,6 +22,9 @@ static func place(parent: Node3D, id: String, dimensions: Vector3, pose: Transfo
 	var model := MeshInstance3D.new()
 	model.mesh = mesh(id)
 	model.transform = pose * fit(model.mesh,dimensions)
-	model.visibility_range_end = distance
+	if distance>0:
+		model.lod_bias = 0.42 if id in ["island_tree_02","palm-tree"] else 0.68
+		model.visibility_range_end = distance
+		model.visibility_range_end_margin = 6.0
 	parent.add_child(model)
 	return model

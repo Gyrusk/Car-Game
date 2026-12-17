@@ -10,7 +10,6 @@ func driving(s: Dictionary, gear: int, kmh: float, throttle: float, grade: float
 	d.wheel_w = speed/s.wheel_radius
 	d.engine_w = d.idle_rpm/d.TO_RPM if launch else d.ratio()*d.wheel_w
 	for i in 2400:
-		d.rough = 0.5
 		if launch:
 			d.set_clutch(lerpf(d.bite_start()+0.01,d.bite-d.bite_width*0.5-0.01,minf(i*STEP/2,1)))
 		speed = move_toward(speed,0,STEP*9.81*0.013)-STEP*9.81*grade

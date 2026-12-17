@@ -148,6 +148,8 @@ func place(x: float, z: float, heading: float) -> void:
 	ay = 0.0
 	steer_angle = 0.0
 	dt.wheel_w = 0.0
+	dt.last_road_speed = NAN
+	dt.load_fraction = 0.0
 	free_w = 0.0
 	abs_timer = 0.0
 	pressure.fill(1.0)
@@ -166,7 +168,6 @@ func speed_kmh() -> float:
 func physics_step(delta: float) -> void:
 	dt.throttle = in_throttle
 	dt.set_clutch(in_clutch)
-	dt.rough = randf()
 	var sk := 1.0 / (1.0 + absf(u) / 20.0)
 	var target := clampf(-in_steer * max_steer * sk * steer_sens, -max_steer, max_steer)
 	steer_angle = move_toward(steer_angle, target, 4.0 * delta)

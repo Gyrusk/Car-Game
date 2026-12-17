@@ -24,8 +24,9 @@ var fleet: Array[Vehicle] = []
 const Models = preload("res://scripts/models.gd")
 const FLEET_MODELS := ["indian-state-transport-bus","indian-auto-rickshaw","black-cruiser-motorcycle","realistic-modern-car","blue-hatchback-car","classic-indian-sedan-car","compact-suv","indian-decorated-truck"]
 const HEIGHTS := [3.2,1.78,1.13,1.46,1.51,1.59,1.69,3.15]
-var meshes := []
+
 var lamps := ShaderMaterial.new()
+var accumulated := 0.0
 
 func build() -> void:
 	lamps.shader = Shader.new()
@@ -38,8 +39,6 @@ void fragment() {
 	EMISSION = tint.rgb * brightness;
 }
 """
-	for id in FLEET_MODELS:
-		meshes.append(Models.mesh(id))
 	for extent in [80,160,240]:
 		for dir in [-1,1]:
 			var path := Curve2D.new()
@@ -74,7 +73,19 @@ void fragment() {
 				fleet[first+k].ahead = first+(k+1)%count
 
 func tick(dt: float, player: CarSim) -> void:
+	# Update the route solver at 60 Hz. Contacts still use every 120 Hz
+	# vehicle step so a collision cannot pass through on a skipped AI tick.
+	accumulated += dt
+	if accumulated < 1.0/60.0:
+		var focus := Vector2(player.px,player.pz)
+		for vehicle in fleet:
+			if vehicle.pos.distance_squared_to(focus)<64:
+				resolve(player,vehicle)
+		return
+	dt = accumulated
+	accumulated = 0.0
 	var p := Vector2(player.px,player.pz)
+	var offsets := {}
 	for car in fleet:
 		var length := car.route.get_baked_length()
 		var gap := fposmod(fleet[car.ahead].distance-car.distance,length)-car.half_length-fleet[car.ahead].half_length
@@ -83,7 +94,9 @@ func tick(dt: float, player: CarSim) -> void:
 		if (future-car.pos).normalized().dot(car.heading) < 0.96:
 			target = minf(target,4.4)
 		if car.pos.distance_squared_to(p) < 900:
-			var along := fposmod(car.route.get_closest_offset(p)-car.distance+length/2,length)-length/2
+			if not offsets.has(car.route):
+				offsets[car.route] = car.route.get_closest_offset(p)
+			var along := fposmod(offsets[car.route]-car.distance+length/2,length)-length/2
 			var lane := car.route.sample_baked(fposmod(car.distance+along,length))
 			if along > 0 and lane.distance_to(p) < car.radius+1.25:
 				gap = minf(gap,along-car.half_length-2.5)
