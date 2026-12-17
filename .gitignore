@@ -1,0 +1,18 @@
+.godot/
+.work/
+tools/*.exe
+*.log
+preview.png
+models.json
+textures.json
+tests/shots/
+assets/oak-tree.glb*
+assets/pine-tree.glb*
+preview.png.import
+assets/oak-tree*
+assets/pine-tree*
+# Godot extracts these from the tracked GLBs on import
+assets/*_diffuse.jpg*
+assets/*_normal.jpg*
+assets/*_orm.jpg*
+assets/island_tree_02_*.jpg*
