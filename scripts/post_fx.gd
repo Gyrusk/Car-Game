@@ -15,14 +15,14 @@ const SHADER_PATH := "res://shaders/post_fx.gdshader"
 const TEX2K_DIR := "res://assets/world/tex2k/"
 
 # Per-preset grade (Ultra, High, Performance). Performance gets extra sharpening because it renders 3D at 0.67x + FSR 2.2.
-const SHARPEN_BY_QUALITY := [0.42, 0.55, 0.74]
-const CLARITY_BY_QUALITY := [0.16, 0.14, 0.11]
+const SHARPEN_BY_QUALITY := [0.28, 0.28, 0.40]
+const CLARITY_BY_QUALITY := [0.06, 0.06, 0.05]
 const VIGNETTE_BY_QUALITY := [0.15, 0.13, 0.10]
 
 # Filmic grade defaults (tuned for the ACES atmosphere output).
-var grade_contrast := 1.045
-var grade_s_curve := 0.13
-var grade_saturation := 1.07
+var grade_contrast := 1.01
+var grade_s_curve := 0.06
+var grade_saturation := 1.0
 var grade_warmth := 0.03
 var grain := 0.0
 

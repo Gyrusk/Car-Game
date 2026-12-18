@@ -11,6 +11,9 @@ extends Node3D
 const WHEEL_NODE_NAMES := ["Wheel_FL", "Wheel_FR", "Wheel_RL", "Wheel_RR"]
 const PLACEHOLDER_COLORS := [Color(0.8, 0.2, 0.2), Color(0.2, 0.4, 0.8)]
 
+const CAR_LAYER := 2
+static var _contact_texture: ImageTexture
+var cabin_fill: OmniLight3D
 var car: CarSim
 var spec: Dictionary
 var tilt_root: Node3D
@@ -36,7 +39,12 @@ var paint_secondary: Array[StandardMaterial3D] = []
 var head_mats: Array[StandardMaterial3D] = []
 var tail_mats: Array[StandardMaterial3D] = []
 var amber_mats: Array[StandardMaterial3D] = []
-var screen_mats: Array[StandardMaterial3D] = []
+const InstrumentPanel := preload("res://scripts/instruments.gd")
+var instruments: InstrumentPanel
+var screen_material: ShaderMaterial
+var screen_mesh: MeshInstance3D
+var screen_surface := -1
+var factory_screen: StandardMaterial3D
 var glass_mats: Array[StandardMaterial3D] = []
 var paint_color := Color(0.7, 0.7, 0.7)
 var all_dup_mats: Array = []
@@ -97,6 +105,7 @@ func setup(c: CarSim, s: Dictionary) -> void:
 	if not _model_loaded_ok:
 		_build_placeholder()
 	_compute_anchors()
+	_build_contact_shadow()
 	_build_lights()
 	_build_smoke()
 	set_paint(paint_color)
@@ -251,7 +260,13 @@ func _load_model() -> void:
 			if sn is GeometryInstance3D:
 				sn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# apply material rework
-	_rework_materials(model_root)
+	_rework_materials(tilt_root)
+	if steer_node:
+		# Give the rim clearance below the gauge sightline.
+		steer_node.position.y -= 0.023
+		var trim := preload("res://scripts/steering_trim.gd").new().build()
+		trim.layers = CAR_LAYER
+		steer_node.add_child(trim)
 	_has_model = true
 	_model_loaded_ok = true
 	# white fallback if no wheels found
@@ -298,7 +313,14 @@ func _rework_materials(root: Node) -> void:
 				dup = _dup_and_tune(mat, mi)
 				_mat_cache[mat] = dup
 			mi.set_surface_override_material(si, dup)
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			if mat.resource_name.to_lower() == "screens":
+				screen_mesh = mi
+				screen_surface = si
+				factory_screen = dup
+		# The player car stays close to the camera. Avoid switching mesh
+		# simplification levels on fine wheel spokes and the dashboard.
+		mi.lod_bias = 2.0
+		mi.layers = CAR_LAYER
 
 
 func _dup_and_tune(mat: Material, mi: MeshInstance3D) -> StandardMaterial3D:
@@ -313,21 +335,20 @@ func _dup_and_tune(mat: Material, mi: MeshInstance3D) -> StandardMaterial3D:
 	var low := nm.to_lower()
 	if low == "glass" or low == "glass_dark" or low.begins_with("glass"):
 		dup.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		dup.albedo_color = Color(0.09, 0.12, 0.14, 0.34 if low == "glass" else 0.58)
+		dup.albedo_color = Color(0.07, 0.115, 0.125, 0.21 if low == "glass" else 0.49)
 		dup.metallic = 0.0
-		dup.roughness = 0.04
-		dup.metallic_specular = 0.9
+		dup.roughness = 0.12
+		dup.metallic_specular = 0.55
 		dup.cull_mode = BaseMaterial3D.CULL_DISABLED
 		dup.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
 		glass_mats.append(dup)
 	elif low.begins_with("paint"):
-		dup.metallic = 0.55
-		dup.roughness = 0.30
-		dup.metallic_specular = 0.65
-		if dup.has_method("set_clearcoat_enabled"):
-			dup.clearcoat_enabled = true
-			dup.clearcoat = 0.85
-			dup.clearcoat_roughness = 0.07
+		dup.metallic = 0.38
+		dup.roughness = 0.235
+		dup.metallic_specular = 0.48
+		dup.clearcoat_enabled = true
+		dup.clearcoat = 0.95
+		dup.clearcoat_roughness = 0.16
 		# primary body paint from the manifest; roof/accent paints keep factory colour
 		if _primary_paint_names.has(low) or _primary_paint_names.is_empty():
 			if not (low.contains("white") or low.contains("cream") or low.contains("grey")):
@@ -346,13 +367,28 @@ func _dup_and_tune(mat: Material, mi: MeshInstance3D) -> StandardMaterial3D:
 		_configure_emissive(dup, Color(1.0, 0.48, 0.04))
 		amber_mats.append(dup)
 	elif low == "screens":
-		dup.emission_enabled = true
-		dup.emission = Color(0.35, 0.65, 1.0)
-		dup.emission_energy_multiplier = 1.6
-		screen_mats.append(dup)
-	elif low.contains("chrome"):
-		dup.metallic = 1.0
-		dup.roughness = 0.08
+		dup.emission_enabled = false
+		dup.albedo_color = Color("353940")
+		dup.roughness = 0.26
+	elif low in ["skin", "trim", "plastic", "piano", "screen_edge"]:
+		dup.roughness = 0.28 if low == "piano" else 0.64
+		dup.metallic = 0.0
+		dup.metallic_specular = 0.32
+		# Preserve texture grain and let the local fill shape the dashboard.
+		if low == "skin":
+			dup.albedo_color = Color(1.75, 1.78, 1.80)
+		elif low == "trim":
+			dup.albedo_color = Color(1.48, 1.50, 1.54)
+			dup.roughness = 0.53
+		if dup.normal_enabled:
+			dup.normal_scale = 0.72
+	elif low == "mirror":
+		dup.metallic = 0.94
+		dup.albedo_color = Color("8898a4")
+		dup.roughness = 0.145
+	elif low.contains("chrome") or low.begins_with("alloy") or low in ["steel", "alu", "satin"]:
+		dup.metallic = 0.91
+		dup.roughness = 0.245 if low.contains("chrome") else 0.34
 	elif low.contains("tyre") or low.contains("tire") or low.contains("rubber") or low.contains("tread"):
 		dup.roughness = 0.88
 		dup.metallic = 0.0
@@ -445,7 +481,7 @@ func _compute_anchors() -> void:
 	if steer_node != null:
 		# steering wheel position relative to the car root (model is at origin under body_pivot)
 		var p: Vector3 = steer_world_pos
-		cockpit_eye = Vector3(p.x, p.y + 0.355, p.z - 0.39)
+		cockpit_eye = Vector3(p.x, p.y + 0.32, p.z - 0.45)
 	else:
 		steer_world_pos = Vector3(-wd * 0.24, ht * 0.58, wb * 0.08)
 		cockpit_eye = Vector3(-wd * 0.24, ht * 0.70, -wb * 0.02)
@@ -458,7 +494,43 @@ func _compute_anchors() -> void:
 	mirror_anchors = [Vector3(wd * 0.52, ht * 0.66, wb * 0.20), Vector3(-wd * 0.52, ht * 0.66, wb * 0.20)]
 
 
+# One projected, feathered contact patch. It conforms to changes of road
+# height and never competes with asphalt or markings in the depth buffer.
+func _build_contact_shadow() -> void:
+	if _contact_texture == null:
+		var img := Image.create(64, 128, false, Image.FORMAT_RGBA8)
+		for y in 128:
+			for x in 64:
+				var dx := absf((x + 0.5) / 32.0 - 1.0)
+				var dz := absf((y + 0.5) / 64.0 - 1.0)
+				var edge := Vector2(maxf(0.0, dx - 0.49), maxf(0.0, dz - 0.65) * 2.0)
+				var core := 1.0 - smoothstep(0.0, 0.48, edge.length())
+				var patch := Vector2(dx - 0.595, (dz - 0.49) * 1.9)
+				var tyre := 1.0 - smoothstep(0.045, 0.20, patch.length())
+				img.set_pixel(x, y, Color(0.025, 0.026, 0.032, maxf(core * 0.68, tyre * 0.87)))
+		img.generate_mipmaps()
+		_contact_texture = ImageTexture.create_from_image(img)
+	var contact := Decal.new()
+	contact.texture_albedo = _contact_texture
+	contact.size = Vector3(float(spec.width) * 1.46, 0.68, float(spec.wheelbase) / 0.49)
+	contact.cull_mask = 1
+	contact.upper_fade = 0.25
+	contact.lower_fade = 0.25
+	tilt_root.add_child(contact)
+
+
 func _build_lights() -> void:
+	# Local bounce from the windscreen. Only the player model receives it.
+	cabin_fill = OmniLight3D.new()
+	cabin_fill.position = cockpit_eye + Vector3(0.24, 0.06, 0.12)
+	cabin_fill.light_color = Color("ffe9d6")
+	cabin_fill.light_energy = 0.38
+	cabin_fill.light_specular = 0.15
+	cabin_fill.light_volumetric_fog_energy = 0.0
+	cabin_fill.light_cull_mask = CAR_LAYER
+	cabin_fill.omni_range = 1.25
+	cabin_fill.omni_attenuation = 0.75
+	body_pivot.add_child(cabin_fill)
 	var ln: float = spec["length"]
 	var wd: float = spec["width"]
 	var ht: float = spec["height"]
@@ -556,11 +628,36 @@ func set_secondary_paint(col: Color) -> void:
 		m.albedo_color = col
 
 
+func _create_instruments() -> void:
+	var atlas := SubViewport.new()
+	atlas.name = "DriveInstruments"
+	atlas.disable_3d = true
+	atlas.size = Vector2i(1024, 224)
+	atlas.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child(atlas)
+	instruments = InstrumentPanel.new()
+	instruments.bind(car)
+	atlas.add_child(instruments)
+	screen_material = ShaderMaterial.new()
+	screen_material.shader = preload("res://shaders/instruments.gdshader")
+	screen_material.set_shader_parameter("display", atlas.get_texture())
+
+
 func set_view(mode: int) -> void:
+	if _view_mode == mode:
+		return
 	_view_mode = mode
-	# In cockpit/bumper modes keep the detailed interior; hood mode keeps the car visible.
-	if body_pivot:
-		body_pivot.visible = true
+	if screen_mesh == null:
+		return
+	if mode == 3:
+		if instruments == null:
+			_create_instruments()
+		screen_mesh.set_surface_override_material(screen_surface, screen_material)
+		instruments.update_panel(true, 0.0)
+	else:
+		screen_mesh.set_surface_override_material(screen_surface, factory_screen)
+		if instruments != null:
+			instruments.update_panel(false, 0.0)
 
 
 func on_place() -> void:
@@ -626,7 +723,7 @@ func _update_lights(c: CarSim, delta: float) -> void:
 		indicator_on = fmod(_blink_clock, 0.72) < 0.36
 	var braking := c.in_brake > 0.05 or c.in_handbrake > 0.3
 	var head_on := c.lights_on
-	var head_energy := 2.2 if head_on else 0.55
+	var head_energy := 2.2 if head_on else 0.035
 	if c.high_beam:
 		head_energy = 3.6
 	for m in head_mats:
@@ -641,8 +738,10 @@ func _update_lights(c: CarSim, delta: float) -> void:
 	else:
 		for m in amber_mats:
 			m.emission_energy_multiplier = 5.0 if indicator_on else 0.12
-	for m in screen_mats:
-		m.emission_energy_multiplier = 1.6
+	cabin_fill.light_energy = lerpf(1.25, 0.08, c.night)
+	if _view_mode == 3 and instruments != null:
+		instruments.update_panel(true, delta)
+		screen_material.set_shader_parameter("brightness", lerpf(1.6, 0.56, c.night))
 	for i in head_spots.size():
 		var sp := head_spots[i]
 		sp.visible = head_on
@@ -677,6 +776,14 @@ const SEAT_OFFSETS := [
 ]
 
 
+## Match the interpolated chassis, including suspension and road relief.
+## Mixing a raw physics pose with an interpolated mesh makes the dash jitter.
+func cockpit_transform(seat: int) -> Transform3D:
+	var eye: Vector3 = cockpit_eye + SEAT_OFFSETS[clampi(seat, 0, 3)]
+	var facing := Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, deg_to_rad(-6.0))
+	return body_pivot.get_global_transform_interpolated() * Transform3D(facing, eye)
+
+
 ## Returns the camera transform in CAR-LOCAL space (car root faces +Z) for the
 ## rigid interior/exterior cameras. mode: 2 hood, 3 cockpit, 4 bumper, 5 rear.
 func get_view_transform(mode: int, seat: int = 2) -> Transform3D:
@@ -700,7 +807,7 @@ func get_view_transform(mode: int, seat: int = 2) -> Transform3D:
 			return Transform3D(body_b * look_fwd, body_o + body_b * hood_pos)
 		3:
 			var eye: Vector3 = cockpit_eye + SEAT_OFFSETS[clampi(seat, 0, 3)]
-			return Transform3D(body_b * look_fwd, body_o + body_b * eye)
+			return Transform3D(body_b * look_fwd * Basis(Vector3.RIGHT, deg_to_rad(-6.0)), body_o + body_b * eye)
 		4:
 			return Transform3D(body_b * look_fwd, body_o + body_b * bumper_pos)
 		5:

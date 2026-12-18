@@ -22,9 +22,9 @@ func _wanted(name: String) -> bool:
 	return filter == "" or name.find(filter) >= 0
 
 func _save(name: String) -> void:
-	await _wait(4)
 	if not _wanted(name):
 		return
+	await _wait(20) # allow the temporal history to settle after camera cuts
 	var img := root.get_texture().get_image()
 	var path := out_dir + name + ".jpg"
 	img.save_jpg(path, 0.9)
@@ -38,6 +38,7 @@ func _place(idx: int, x: float, z: float, yaw: float) -> void:
 	main.menu_open = false
 	main.menu.visible = false
 	main.hud.visible = false
+	main.car.set_view(0)
 	main.car.dt.state = "running"
 	main.car.dt.gear = 0
 	main.car.dt.engine_w = main.car.dt.idle_rpm / main.car.dt.TO_RPM
@@ -82,11 +83,13 @@ func _run() -> void:
 	# let _ready finish
 	await _wait(3)
 	main.set_process(false)
+	main.set_physics_process(false)
 	main.atmo.apply_quality(0)
 	main.hud.visible = false
 	# ------------------------------------------------------------------ garage menu
 	if _wanted("garage"):
 		main.spawn_car(6, Vector2(-157.35, -140.0), 0.0)
+		main.car.set_view(0)
 		main.car.dt.state = "running"
 		main.car.dt.engine_w = main.car.dt.idle_rpm / main.car.dt.TO_RPM
 		main.settings["car"] = 6
@@ -117,32 +120,36 @@ func _run() -> void:
 		main.menu_open = false
 
 	# ---------------------------------------------------------- vehicle gallery loop
-	# Mid-block on the traffic-free x = 0 street, facing +Z, clear of metro pylons and
-	# kerbside props; camera offsets stay on the carriageway so studio shots are unobstructed.
-	var studio := {"pos": Vector2(0.0, -145.0), "yaw": 0.0}
+	# Park the vehicle in a shaded street. Hide passing traffic for this
+	# sequence so it cannot intersect the camera or the stationary car.
+	var studio := {"pos": Vector2(-157.35, -140.0), "yaw": 0.0}
+	main.traffic.visible = false
 	for idx in main.cars.size():
 		var s: Dictionary = main.cars[idx]
 		var id: String = String(s["id"])
 		# studio three-quarter exterior
-		if _wanted("car_%s" % id) or _wanted("cockpit") or _wanted("wheel") or _wanted("rear") or _wanted("side") or _wanted("dashboard"):
+		if _wanted("car_%s_front34" % id) or _wanted("car_%s_cockpit" % id) or _wanted("cockpit") or _wanted("wheel") or _wanted("rear") or _wanted("side") or _wanted("dashboard"):
 			var p: Vector2 = studio["pos"]
 			var yaw: float = float(studio["yaw"])
 			_place(idx, p.x, p.y, yaw)
 			main.car.lights_on = false
-			_env(1, 0, 8.6)
+			_env(1, 0, 9.5)
+			main._refresh_car_reflections()
 			main.car._apply_transform()
 			main.car.visual.sync(main.car, 0.016)
 			# front 3/4 studio
 			var cp: Vector3 = main.car.global_position
 			var b := Basis(Vector3.UP, yaw)
-			_look_from(cp + b * Vector3(2.6, 1.4, 4.7), cp + Vector3.UP * 0.72, 38.0)
+			_look_from(cp + b * Vector3(2.85, 1.24, 5.05), cp + Vector3.UP * 0.74, 35.0)
 			main.world.pedestrians.advance(0.0, Vector3(cp.x, 0.0, cp.z))
 			await _save("car_%s_front34" % id)
 			# cockpit view (HUD hidden for the interior showcase)
 			main.car._apply_transform()
+			main.car.set_view(3)
 			main.cam.global_transform = main.car.global_transform * main.car.visual.get_view_transform(3, 2)
 			main.cam.fov = 74.0
-			_env(1, 0, 8.6)
+			_env(1, 0, 9.5)
+			main._refresh_car_reflections()
 			await _save("car_%s_cockpit" % id)
 		# extra detail shots for a few representative cars
 		if id in ["saffron_120", "dune_220d"]:
@@ -162,6 +169,7 @@ func _run() -> void:
 			_look_from(cp2 + b2 * Vector3(1.9, 0.52, 2.15), cp2 + b2 * Vector3(0.8, 0.34, 1.28), 34.0)
 			await _save("car_%s_wheel" % id)
 			# dashboard view with HUD visible
+			main.car.set_view(3)
 			main.cam.global_transform = main.car.global_transform * main.car.visual.get_view_transform(3, 2)
 			main.cam.fov = 74.0
 			main.hud.visible = true
@@ -169,6 +177,10 @@ func _run() -> void:
 			await _save("car_%s_dashboard" % id)
 			main.hud.visible = false
 
+	main.traffic.visible = true
+	if filter.begins_with("car_"):
+		quit()
+		return
 	# ------------------------------------------------------------------ city & crowds
 	_place(1, -157.35, -140.0, 0.0)
 	_env(1, 0, 9.2)

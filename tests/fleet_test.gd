@@ -32,6 +32,14 @@ func _init() -> void:
 		check(v.glass_mats.size() >= 1, "%s glass materials" % s.name)
 		check(v.head_spots.size() == 2, "%s two headlight spotlights" % s.name)
 		check(v.smokes.size() == 4, "%s four tyre smoke emitters" % s.name)
+		check(v.paint_mats[0].clearcoat_enabled, s.name + " paint clearcoat")
+		check(v.screen_mesh != null and v.screen_surface >= 0, s.name + " screen surface found")
+		c.set_view(3)
+		check(v.instruments != null and v.instruments.active, s.name + " live cockpit gauges")
+		check(v.screen_mesh.get_surface_override_material(v.screen_surface) == v.screen_material, s.name + " active instruments")
+		c.set_view(0)
+		check(not v.instruments.active and v.screen_mesh.get_surface_override_material(v.screen_surface) == v.factory_screen, s.name + " inactive cockpit in chase")
+		check(v.steer_node.has_node("SpokeControls"), s.name + " wheel switchgear")
 		# geometry sanity: wheels inside body envelope and on the ground
 		for i in 4:
 			var p: Vector3 = v.wheel_base_pos[i]

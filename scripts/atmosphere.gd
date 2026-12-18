@@ -7,14 +7,14 @@ extends Node
 ## 4 Fog, 5 Thunderstorm. rain_intensity / wet / overcast / fog_amount are smoothed 0..1
 ## fields updated every frame. `thunder(strength, delay)` is emitted on each lightning flash.
 ##
-## Quality presets (native 1920x1080 presentation, never TAA blur):
-##   0 Ultra       : native 1.0 scale, MSAA 4x + SMAA, SSAO + SSIL + volumetric fog,
+## Quality presets (1920x1080 presentation):
+##   0 Ultra       : native 1.0 scale, TAA, SSAO + volumetric fog,
 ##                   4-split PSSM sun shadows (4096), 5-octave sky clouds.
-##   1 High        : native 1.0 scale, MSAA 2x + SMAA, SSAO, 2-split shadows (2048),
+##   1 High        : native 1.0 scale, TAA, SSAO, 2-split shadows (2048),
 ##                   no SSIL / volumetric fog, 4-octave clouds.
 ##   2 Performance : FSR 2.2 Quality (0.67x internal, built-in temporal AA), no MSAA/SMAA,
 ##                   lightweight SSAO, orthogonal shadows (1024), 3-octave clouds; strongest post sharpening.
-## SSR is off on every preset: without TAA its dithered ray-march leaves dotted streaks on wet roads;
+## SSR is off on every preset to keep frame times down.
 ## wet gloss comes from low-roughness specular + sky reflections instead.
 
 signal thunder(strength: float, delay: float)
@@ -240,11 +240,11 @@ func apply_quality(q: int) -> void:
 	quality = clampi(q, 0, 2)
 	var vp := get_viewport()
 	if vp != null:
-		# --- crisp native presentation: MSAA + SMAA, never TAA (TAA smears moving traffic & foliage) ---
-		vp.msaa_3d = [Viewport.MSAA_4X, Viewport.MSAA_2X, Viewport.MSAA_DISABLED][quality]
-		# Ultra/High: MSAA + SMAA. Performance: FSR 2.2 has its own temporal AA, so no extra AA pass there.
-		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA if quality < 2 else Viewport.SCREEN_SPACE_AA_DISABLED
-		vp.use_taa = false
+		# A single temporal resolve stabilises grille edges, chrome, shadows
+		# and specular road detail. Performance uses FSR2's own resolve.
+		vp.msaa_3d = Viewport.MSAA_DISABLED
+		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+		vp.use_taa = quality != 2
 		if quality == 2:
 			# Performance: FSR 2.2 Quality upscaling (0.67x internal) + post sharpening
 			vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2
@@ -254,14 +254,14 @@ func apply_quality(q: int) -> void:
 			vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 			vp.scaling_3d_scale = 1.0
 			vp.fsr_sharpness = 0.2
-		vp.mesh_lod_threshold = [0.65, 1.0, 1.45][quality]
+		vp.mesh_lod_threshold = [0.9, 1.15, 1.45][quality]
 		vp.use_debanding = true
 		vp.positional_shadow_atlas_size = [2048, 2048, 1024][quality]
 	if env != null:
 		env.ssao_enabled = true
 		env.ssao_radius = [1.8, 1.6, 1.5][quality]
-		env.ssao_intensity = [3.0, 2.2, 1.8][quality]
-		env.ssil_enabled = quality == 0
+		env.ssao_intensity = [2.15, 1.85, 1.6][quality]
+		env.ssil_enabled = false
 		env.ssr_enabled = false
 		env.ssr_max_steps = 56
 		env.volumetric_fog_enabled = quality == 0
@@ -270,8 +270,8 @@ func apply_quality(q: int) -> void:
 		env.glow_normalized = true
 	if sun != null:
 		sun.directional_shadow_mode = [DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS, DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, DirectionalLight3D.SHADOW_ORTHOGONAL][quality]
-		sun.directional_shadow_max_distance = [180.0, 130.0, 88.0][quality]
-		sun.shadow_blur = [1.0, 1.25, 1.6][quality]
+		sun.directional_shadow_max_distance = [142.0, 112.0, 88.0][quality]
+		sun.shadow_blur = [1.35, 1.4, 1.6][quality]
 		moon.directional_shadow_max_distance = [110.0, 80.0, 60.0][quality]
 		moon.shadow_enabled = quality != 2
 		RenderingServer.directional_shadow_atlas_set_size([4096, 2048, 1024][quality], true)
@@ -353,7 +353,7 @@ func update(delta: float, focus: Vector3, cam_pos: Vector3) -> void:
 	var sun_col_day := Color(1.0, 0.955, 0.885)
 	var sun_col_low := Color(1.0, 0.50, 0.22)
 	sun.light_color = sun_col_low.lerp(sun_col_day, smoothstep(0.02, 0.42, elev)).lerp(Color(0.86, 0.88, 0.94), ov * 0.52)
-	sun.light_angular_distance = 0.55 + ov * 2.2
+	sun.light_angular_distance = 0.0
 	sun.shadow_enabled = elev > 0.02 and ov < 0.93
 	sun.global_position = focus
 
@@ -393,7 +393,7 @@ func update(delta: float, focus: Vector3, cam_pos: Vector3) -> void:
 	amb_col = amb_col.lerp(Color(0.40, 0.45, 0.53), ov * 0.65 * day_fac)
 	amb_col = amb_col.lerp(amb_night, night)
 	env.ambient_light_color = amb_col
-	var amb_energy := lerpf(0.46, 0.62, night)
+	var amb_energy := lerpf(0.60, 0.62, night)
 	amb_energy *= lerpf(1.0, 0.86, ov * day_fac)
 	amb_energy *= lerpf(1.0, 1.14, golden * day_fac)
 	amb_energy *= lerpf(1.0, 1.28, night * (1.0 - ov) * (1.0 - wet))  # clearer nights read a touch brighter
@@ -438,10 +438,10 @@ func update(delta: float, focus: Vector3, cam_pos: Vector3) -> void:
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 
 	# --- quality-gated effects ---
-	# SSR is intentionally off: without TAA its dithered ray-march shows dotted streaks on wet roads;
+	# SSR is intentionally off: ray marching is expensive and loses offscreen reflections.
 	# wet gloss comes from low roughness + sky/environment reflections instead.
 	env.ssr_enabled = false
-	env.ssil_enabled = quality == 0
+	env.ssil_enabled = false
 	env.ssao_enabled = true
 
 	# --- colour grade (final polish happens in post_fx.gd) ---

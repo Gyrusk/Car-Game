@@ -1,7 +1,7 @@
 extends SceneTree
 ## Fixed-path live-traffic benchmark.
 ## Usage (windowed or fullscreen, not headless):
-##   godot --path . --fullscreen --resolution 1920x1080 -s tests/benchmark.gd -- <quality 0|1|2> <day|night|rain|monsoon>
+##   godot --path . --fullscreen --resolution 1920x1080 -s tests/benchmark.gd -- <quality 0|1|2> <day|night|rain|monsoon> [chase|cockpit] [frames]
 ## Reports mean FPS, 1% low, median, p95/p99 frame time, draw calls, primitives, memory.
 var main: Node
 var frame := 0
@@ -11,6 +11,7 @@ var warmup := 90
 var measured := 540
 var quality := 0
 var scenario := "day"
+var cockpit := false
 var _physics_off := false
 
 func _init() -> void:
@@ -19,6 +20,10 @@ func _init() -> void:
 		quality = int(args[0])
 	if args.size() > 1:
 		scenario = String(args[1])
+	if args.size() > 2:
+		cockpit = args[2] == "cockpit"
+	if args.size() > 3:
+		measured = clampi(int(args[3]), 120, 7200)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
@@ -27,7 +32,8 @@ func _setup() -> void:
 	main.menu_open = false
 	main.menu.hide()
 	main.hud.visible = main.settings.get("hud", 0) != 2
-	main.settings["cam"] = 0
+	main.settings["cam"] = 3 if cockpit else 0
+	main.settings["gfx"] = quality
 	main.settings["time"] = 1
 	main.settings["weather"] = 0
 	main.apply_settings()

@@ -1,9 +1,18 @@
+# Car and cockpit rendering
+
+The [vehicle gallery](README.md#vehicle-gallery) shows the updated lighting, coatings,
+dashboard screens and steering controls for all eight cars. See the [daytime camera
+benchmarks](README.md#performance-benchmarks) for the two 1,080-frame runs and limitations.
+The captured reflection stays fixed while driving. Mirrors are decorative. The driving
+physics are unchanged in this pass.
+
+---
+
 # Manual driving update
 
 The current [driving guide and test measurements](README.md#try-the-manual-gearbox)
 cover clutch take-up, per-car stall speeds and controller controls. The new tests
-check 64 automated trigger launches, coasting, braking and 4L gearing. The renderer
-and world are unchanged in this update. The earlier audit below describes the previous build.
+check 64 automated trigger launches, coasting, braking and 4L gearing. The manual driving update preceded the vehicle rendering changes. The earlier audit below describes the previous build.
 
 ---
 

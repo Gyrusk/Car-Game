@@ -14,6 +14,11 @@ var inp: InputMgr
 var audio: EngineAudio
 var ambience: Node
 var haptics: Haptics
+# Keep the reflection volume in world space. Parenting it to the car would
+# re-render six faces every frame. Only the car samples this low-detail probe.
+var car_probe: ReflectionProbe
+var _probe_night := -1.0
+var _probe_weather := -1
 var cam: Camera3D
 var hud: Hud
 var menu: GameMenu
@@ -221,6 +226,44 @@ func close_menu() -> void:
 	save_settings()
 
 
+func _refresh_car_reflections() -> void:
+	if car == null or DisplayServer.get_name() == "headless":
+		return
+	if int(settings["gfx"]) == 2:
+		if car_probe != null:
+			car_probe.visible = false
+		return
+	if car_probe == null:
+		car_probe = ReflectionProbe.new()
+		car_probe.name = "RoadReflections"
+		car_probe.update_mode = ReflectionProbe.UPDATE_ONCE
+		car_probe.cull_mask = 1
+		car_probe.reflection_mask = VehicleVisual.CAR_LAYER
+		car_probe.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
+		car_probe.enable_shadows = false
+		car_probe.mesh_lod_threshold = 4.0
+		car_probe.size = Vector3(860.0, 200.0, 860.0)
+		car_probe.max_distance = 82.0
+		car_probe.blend_distance = 65.0
+		car_probe.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		add_child(car_probe)
+	# Moving an UPDATE_ONCE probe queues six draws and pipeline creation.
+	# Capture initially and in the garage only. Blend to the sky outside
+	# the district, and drop the old capture when daylight has changed.
+	var pos := car.global_position + Vector3.UP * 1.55
+	var changed := absf(_probe_night - atmo.night) > 0.32 or _probe_weather != atmo.weather
+	if _probe_night >= 0.0 and not menu_open:
+		if changed:
+			car_probe.visible = false
+		return
+	if changed or not car_probe.visible or car_probe.global_position.distance_squared_to(pos) > 90.0 * 90.0:
+		# A new time or weather at the same location also needs a new capture.
+		car_probe.visible = true
+		car_probe.global_position = pos + Vector3.UP * (0.01 if car_probe.global_position.is_equal_approx(pos) else 0.0)
+		_probe_night = atmo.night
+		_probe_weather = atmo.weather
+
+
 func _process(delta: float) -> void:
 	_time += delta
 	inp.poll(delta)
@@ -234,6 +277,7 @@ func _process(delta: float) -> void:
 	world.pedestrians.advance(0.0 if menu_open else delta, car.position)
 	_update_camera(delta)
 	atmo.update(delta, car.global_position, cam.global_position)
+	_refresh_car_reflections()
 	world.set_wet(atmo.wet)
 	world.set_night(atmo.night)
 	if traffic.has_method("set_atmosphere"):
@@ -439,7 +483,7 @@ func _update_camera(delta: float) -> void:
 		if car.spec["drive"] != "FWD" and float(car.spec["height"]) > 1.75:
 			dist += 1.25
 			hgt += 0.45
-		cam_yaw = lerp_angle(cam_yaw, car.yaw + look_off, 1.0 - exp(-delta * 5.0))
+		cam_yaw = lerp_angle(cam_yaw, atan2(gt.basis.z.x, gt.basis.z.z) + look_off, 1.0 - exp(-delta * 5.0))
 		var dirv := Vector3(sin(cam_yaw), 0.0, cos(cam_yaw))
 		var tgt := gt.origin + Vector3.UP * 1.15
 		var suspension := Vector3(clampf(car.ay * 0.027, -0.27, 0.27), clampf(-car.ax * 0.015, -0.1, 0.15), clampf(car.ax * 0.032, -0.26, 0.25))
@@ -470,10 +514,10 @@ func _update_camera(delta: float) -> void:
 		desired_fov = 48.0 + clampf(absf(car.u) * 0.12, 0.0, 8.0)
 	else:
 		# Rigid cockpit / hood / bumper / rear views anchored inside the detailed model
-		var vxf: Transform3D = car.visual.get_view_transform(mode, int(settings.get("seat", 2)))
+		var seat := int(settings.get("seat", 2))
 		# apply free look and rear-view flip
 		var look_basis := Basis(Vector3.UP, look_off)
-		var xf := gt * vxf
+		var xf: Transform3D = car.visual.cockpit_transform(seat) if mode == 3 else gt * car.visual.get_view_transform(mode, seat)
 		xf.basis = xf.basis * look_basis
 		xf.origin += shake
 		cam.global_transform = xf

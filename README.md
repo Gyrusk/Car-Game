@@ -33,9 +33,8 @@ Indian-market cars; all third-party assets are CC0 or CC BY 4.0 (see [CREDITS.md
 - **Weather and time** — live 24-minute day cycle plus Morning/Noon/Sunset/Night presets and six
   weather states (Clear, Cloudy, Light rain, Heavy monsoon, Fog, Thunderstorm) with wet roads,
   rain splashes, lightning, thunder and street/shop lighting at night.
-- **Crisp native-1080p rendering** — 1920×1080 fullscreen, native 1.0 3D scale, MSAA 4x + SMAA on
-  Ultra / MSAA 2x + SMAA on High and FSR 2.2 Quality (0.67x) + sharpening on Performance; TAA and
-  noisy SSR are off. ACES tonemapping, 2K VRAM-compressed world textures, a custom 5-octave sky
+- **Native 1080p** with temporal antialiasing on Ultra and High. Performance uses FSR 2.2
+  Quality at 0.67x internal scale. ACES tonemapping, 2K VRAM-compressed world textures, a custom 5-octave sky
   with multi-layer billowy clouds, restrained night/wet emissive and specular response, and a
   final-screen post-process (adaptive sharpening, clarity, filmic grade, vignette) below the UI.
 - **Traffic, riders and crowds** — 192 vehicles on left-hand circuits with car-following, corner
@@ -125,10 +124,14 @@ Detail shots: [rear 3/4](docs/gallery/car_saffron_120_rear34.jpg),
   lights/grille/bumpers, wipers, mirrors, exhaust and underbody as modelled. Brake/tail lamps,
   headlamps, DRLs and indicator lamps are emissive materials driven by the electrical state;
   headlights use two spotlights (low/high beam).
-- Interior: full right-hand-drive cabin from the source model — dashboard with instrument screens,
-  steering wheel, seats, console, door cards, pillars, headliner, rear-view mirror and glass.
-  Cockpit camera sits at the driver's eye with adjustable seat position (4 presets) and FOV (62–86°).
-  `Main` also exposes hood, bumper and rear cameras plus free-look and look-back.
+- Press **LB** in the default controller layout to cycle to the cockpit. The camera tracks
+  the interpolated body, including suspension travel. All eight cabins have live instruments
+  and wheel-mounted switch detailing. A single 1024 x 224 texture drives both physical
+  displays at up to 24 Hz, only in cockpit view. The Vega has one central screen.
+- Ultra and High sample a local street reflection on the body, glass and trim. Only the
+  player car samples the capture. The game refreshes it at startup or in the garage.
+  Free roam falls back to sky reflections outside the capture volume or after major
+  lighting changes. A soft projected shadow connects the tyres and chassis to the road.
 - Wet/road-dirt: the models use physically based materials and glass; dynamic dirt accumulation and
   window rain droplets are not simulated (see Known limitations).
 
@@ -300,19 +303,18 @@ binding.
 - **Weather/time (`scripts/atmosphere.gd`):** six weather states with smooth transitions, wet-road
   shader with puddle ripples and tuned wet film roughness/specular (no blown sheen), rain streaks
   and splashes, lightning + thunder, fog, ACES tonemapping (white 6.0, exposure 0.90 day / 0.98
-  night), SSAO/SSIL/volumetric fog (Ultra), restrained glow (`glow_hdr_luminance_cap` 1.55 day →
+  night), SSAO and volumetric fog (Ultra), restrained glow (`glow_hdr_luminance_cap` 1.55 day →
   0.95 night, bloom 0), and a precision-robust custom sky shader with sun, moon, round stars,
-  Milky Way and five-octave multi-layer billowy clouds. TAA and SSR are deliberately off on every
-  preset for crisp, noiseless 1080p.
+  Milky Way and five-octave multi-layer billowy clouds. Screen-space reflections are disabled.
 - **Final post-process & material polish (`scripts/post_fx.gd`, `shaders/post_fx.gdshader`):**
   CanvasLayer 0 (below HUD/menu on layer 1, so UI stays pixel-sharp): 5-tap clamped sharpening,
-  wide clarity, ACES-friendly filmic grade and vignette, with per-preset strength (0.42/0.55/0.74
+  wide clarity, ACES-friendly filmic grade and vignette, with per-preset strength (0.28/0.28/0.40
   sharpen). At runtime it swaps world materials to the 2K Poly Haven maps, boosts normal depth
   ×1.22, hot-swaps night windows/shopfronts to `shaders/gfx_window.gdshader` and retints shop
   emissives so night lights read warm instead of clipping to white.
 - **DLSS:** Godot 4.8 exposes no DLSS/NGX API (only FSR 1.0/FSR 2.2, MetalFX, MSAA/SMAA/FXAA/TAA).
   The supplied `ngx_dlss_demo_windows.zip` is NVIDIA's 2019 Donut/NVRHI C++ DLSS 2.0 sample, not a
-  Godot plugin, and is not integrated. Instead the game renders native 1920×1080 with MSAA+SMAA
+  Godot plugin, and is not integrated. Instead the game renders native 1920×1080 with temporal AA
   and post-sharpening on Ultra/High, and FSR 2.2 Quality on Performance.
 
 ## Traffic, Riders and Pedestrians
@@ -348,52 +350,44 @@ binding.
 
 The project renders at native **1920×1080 fullscreen** (`window/size/mode=3`, viewport 1920×1080,
 stretch disabled, `scaling_3d/scale=1.0`, anisotropy 16×, debanding on; windowed F11 override
-1536×864 for 125% Windows scaling). TAA and SSR are off on all presets.
+1536×864 for 125% Windows scaling). FSR handles its own temporal resolve on Performance.
 
 | Preset | 3D resolution & AA | SSAO / SSIL / volumetric fog | Sun shadow | Shadow atlas | Mesh LOD threshold | Post FX sharpening | Rain particles |
 |---|---|---|---|---|---|---|---|
-| Ultra | Native 1.0, MSAA 4x + SMAA | On / On / On | 4 splits, 180 m | 4096 | 0.65 | 0.42 | 7000 |
-| High | Native 1.0, MSAA 2x + SMAA | On / Off / Off | 2 splits, 130 m | 2048 | 1.0 | 0.55 | 5000 |
-| Performance | FSR 2.2 Quality (0.67×) + post sharpen | On / Off / Off | 1 split, 88 m, moon shadows off | 1024 | 1.45 | 0.74 | 3200 |
+| Ultra | Native 1.0, TAA | On / Off / On | 4 splits, 142 m | 4096 | 0.9 | 0.28 | 7000 |
+| High | Native 1.0, TAA | On / Off / Off | 2 splits, 112 m | 2048 | 1.15 | 0.28 | 5000 |
+| Performance | FSR 2.2 Quality (0.67×) + post sharpen | On / Off / Off | 1 split, 88 m, moon shadows off | 1024 | 1.45 | 0.40 | 3200 |
 
 World textures are swapped at runtime to 2K Poly Haven maps (VRAM-compressed with mipmaps), and
 the final-screen pass adds 5-tap clamped sharpening + clarity + filmic grade + vignette on
 CanvasLayer 0 beneath the HUD/menu. The HUD redraws at 30 Hz, traffic lamps are merged into two
 meshes per vehicle, wheel/steering meshes skip shadow passes, power-line strips are widened to
-stay resolved at 1080p without TAA, and all path/ground geometry is MultiMesh- or chunk-batched.
+stay resolved at 1080p, and all path/ground geometry is MultiMesh- or chunk-batched.
 
 ## Performance Benchmarks
 
-Measured on **NVIDIA GeForce RTX 4060 Laptop GPU**, Godot 4.8 stable, Vulkan Forward+, fullscreen
-1920×1080, VSync disabled, preset car Aro K10, scripted drive along the main city street with live
-traffic, riders and pedestrians. 90 warm-up frames discarded, 540 frames measured
-(`tests/benchmark.gd -- <preset 0|1|2> <day|night|rain|monsoon|fog>`). Single local runs on the
-final revamp tree (with post-FX, MSAA/SMAA, 2K textures and 4-split shadows); laptop power
-settings and background processes affect results.
+Godot 4.8 stable, Vulkan Forward+, NVIDIA GeForce RTX 4060 Laptop GPU. The current car
+rendering pass was tested in fullscreen 1920 x 1080, Ultra, daylight, VSync off. Each
+run follows the Aro K10 on a scripted city route with active traffic and pedestrians.
+The benchmark skips 90 warm-up frames and records 1,080 frames. Memory and draw counts
+are end-of-run samples. These figures cover the daytime route only.
 
-| Run | Mean FPS | 1% low FPS | Median ms | p95 ms | p99 ms | Draw calls | Primitives | VRAM MB |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Ultra · day | 90.0 | 62.2 | 11.47 | 13.70 | 14.62 | 1243 | 5.25 M | 2222 |
-| Ultra · night | 92.5 | 64.4 | 11.11 | 13.16 | 13.75 | 900 | 3.17 M | 2222 |
-| Ultra · light rain | 84.9 | 59.7 | 11.94 | 14.79 | 15.46 | 1246 | 5.22 M | 2222 |
-| Ultra · heavy monsoon | 99.4 | 61.4 | 10.19 | 12.35 | 13.02 | 687 | 1.85 M | 2222 |
-| Ultra · fog | 85.8 | 60.8 | 12.01 | 14.49 | 15.12 | 1244 | 5.21 M | 2222 |
-| High · day | 99.7 | 64.2 | 10.16 | 12.31 | 14.15 | 1026 | 3.74 M | 2059 |
-| High · night | 99.4 | 67.5 | 10.27 | 12.27 | 13.10 | 863 | 2.89 M | 2059 |
-| Performance · day | 101.1 | 78.7 | 10.09 | 12.11 | 12.46 | 1037 | 2.98 M | 2047 |
-| Performance · night | 97.3 | 75.6 | 10.39 | 12.67 | 13.09 | 841 | 1.76 M | 2047 |
+| Camera | Average FPS | 1% low FPS | Median ms | p95 ms | p99 ms | Draws | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Chase | 90.5 | 60.3 | 11.07 | 13.48 | 14.99 | 1,125 | 2,096 |
+| Cockpit | 84.1 | 60.7 | 11.89 | 14.71 | 15.54 | 1,179 | 2,111 |
 
-These are measured with the real shipping presets (post-FX active, TAA/SSR off). MSAA 4x + SMAA
-and 4-split 4096 shadows add draws/primitives over the pre-revamp sweep (1007 draws / 3.14 M on
-Ultra day) yet Ultra day mean stayed at 90.0 FPS with **better** 1% lows (62.2 vs 57.9 FPS) and
-Performance 1% lows rose to 78.7 FPS (was 63.5). Run-to-run variation is ~5–10%. VRAM is the
-engine's video memory monitor (includes shadow atlas, texture memory and buffers), not total
-system usage.
+To reproduce, run these commands from the project directory with Godot 4.8 on PATH.
 
-Honest result: all Ultra scenarios run at 85–99 FPS mean with 60+ FPS 1% lows; High is ~100 FPS;
-Performance is ~101 FPS mean (FSR 2.2 Quality at 0.67× internal resolution with sharpening), still
-short of a 120 FPS target because the main thread/script and per-draw cost floor is ~10 ms on this
-laptop. The 60+ FPS floor is met across day, night, rain, monsoon and fog on Ultra.
+```powershell
+godot --path . --fullscreen --resolution 1920x1080 -s tests/benchmark.gd -- 0 day chase 1080
+godot --path . --fullscreen --resolution 1920x1080 -s tests/benchmark.gd -- 0 day cockpit 1080
+```
+
+Moving the reflection probe during development caused a 96.6 ms spike on this route.
+The shipped setup keeps the probe fixed during driving and reserves two reflection
+slots instead of the engine default of 64. An earlier build's weather benchmarks are
+available in the [previous driving release](https://github.com/Gyrusk/Car-Game/tree/a3c145a#performance-benchmarks).
 
 Optimization steps carried in this build: merged traffic lamp meshes (2 draws/vehicle), removed
 unused premium traffic GLB scenes, shadow-split/atlas scaling per preset, disabled wheel/steering
@@ -405,7 +399,7 @@ at startup.
 ## System requirements
 
 - Windows 10/11 (tested on Windows, Vulkan), Linux/macOS should work with Godot 4.8.
-- GPU: Vulkan-capable; RTX 4060 Laptop or similar for native 1080p Ultra at ~85–99 FPS. Slower
+- GPU: Vulkan-capable; RTX 4060 Laptop or similar for native 1080p Ultra on the measured city route. Slower
   GPUs can use High/Performance (FSR 2.2) or press F11 to play windowed.
 - 8 GB RAM recommended, ~2.2 GB VRAM at Ultra, ~700 MB disk for project + imported cache.
 - Xbox-compatible controller recommended; keyboard fully supported.
@@ -525,11 +519,11 @@ No engine executables, caches or temporary downloads are tracked in Git (the loc
 
 - **Vehicle shells:** 5 unique CC BY body meshes are restyled/rescaled into 8 vehicles (see Fleet
   note); interiors are shared within a base body. No licensed real-brand replicas.
-- **Cockpit:** the 3D model's instrument dials are static artwork and sit slightly left of the
-  steering wheel in some shared shells, so the live HUD cluster remains the primary gauge (both are
-  visible in cockpit view; no animated gear lever/pedals). No live/functional rear-view or side
-  mirrors (model mirrors are static). No animated wipers or windscreen rain droplets; wipers are
-  modelled but static.
+- **Cockpit** displays use metric units. Some cabins share the same geometry. Wheel switches
+  are decorative. Mirrors show environmental reflections and cannot be used to judge traffic.
+  Wipers, gear levers and pedals are static. The glass has no individual rain droplets.
+- **Motion quality** can vary by driver and scene. Temporal AA can leave trails around moving
+  traffic. The first encounter with a new material or a camera change can still cause a hitch.
 - **Physics:** open differentials only (locked centre in 4H/4L), no tyre thermal/wear model or
   hydroplaning, simplified off-road traction; engine torque curves are partly engineering estimates.
 - **Traffic:** follows fixed left-hand circuits rather than a full arbitrary junction router;
@@ -543,15 +537,18 @@ No engine executables, caches or temporary downloads are tracked in Git (the loc
   thread streaming; some building kits repeat; close-up tree leaf cards can read as sparse shards
   under a canopy; some median/pillar colliders intentionally intrude ~0.4–0.6 m at road edges;
   distant horizon clouds remain stylized.
-- **Graphics:** DLSS/NGX is not available in Godot 4.8 and is not integrated; TAA and SSR are off
-  by design for crisp native 1080p. Performance mode's FSR 2.2 0.67× upscale is softer than native
-  Ultra/High on fine text/foliage. Some 1K `assets/world/tex/` sources still lack mipmaps, though
-  the shipping post-FX swaps the world onto 2K mipmapped maps at runtime.
-- **Performance:** 120+ FPS at 1080p Performance was not reached (~101 FPS mean); see benchmark notes.
+- **Graphics** use temporal AA on Ultra and High. SSR and DLSS are disabled. FSR 2.2
+  Performance mode can soften fine details. Live rear-view video is not implemented.
+- **Performance** varies with weather, traffic, camera and power limits. The current
+  benchmarks cover Ultra in daylight and do not establish a sustained 120 FPS.
 - **Audio:** fully synthesized, not recorded samples; vehicle sounds are stylized by cylinder count
   and fuel type rather than per-model recordings.
 
 ## Changelog
+
+- **Vehicle rendering update** added live dashboard screens, steering wheel trim, body-mounted
+  cockpit view, clearcoat reflections and contact shadows. Switched the native presets to
+  temporal AA and kept reflection capture out of active driving.
 
 - **Manual driving update** added calibrated stall speeds for each gear, smoother LT take-up,
   low-range shift guidance, rev-match targets and controller launch regression tests.
