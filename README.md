@@ -138,15 +138,13 @@ Detail shots: [rear 3/4](docs/gallery/car_saffron_120_rear34.jpg),
 
 - Full-load torque curve per vehicle with closed-throttle friction `f0 + f1·rpm` and accessory load
   (A/C on/off, electrical).
-- Torque-based idle governor with derivative damping and gear-dependent authority: full in neutral,
-  ~0.85 in 1st and reverse, 0.25 in 2nd and **zero in 3rd+**, so high gears cannot idle themselves
-  along at low speed. Stall cutoff is 0.86×idle rpm for petrol and 0.82×idle for diesel in 2nd+,
-  deepening to 0.62×/0.58× in 1st/reverse; a 0.06 s stumble grace avoids single-tick flicker.
-- Launch assistance only while the clutch is genuinely slipping in start-off gears (1st, 2nd,
-  reverse — never 3rd+): active at low road speed (fades 4→12 m/s), proportional to throttle (full
-  authority at 20% pedal, zero at closed throttle), budget 0.55×peak torque over 1.3–2.8×idle,
-  0.45× in 2nd, and reverse gain scaled by gear ratio. This lets 15–25% gentle launches and reverse
-  launches work while keeping closed-throttle and high-gear stalling intact.
+- Idle control has full authority in neutral, first and reverse. With the clutch locked it
+  has 30% authority in second and none in taller gears. Extra launch torque requires positive
+  throttle and clutch slip in first, second or reverse. It fades as the clutch locks.
+- Each gear has a calibrated stall RPM. The calibration combines the requested driving ranges,
+  gearing, tyre size, idle speed, low-speed torque per tonne and fuel type. Engine speed and
+  clutch coupling determine when the engine cuts out. A brief dip can recover, and deeper dips
+  stall sooner. These thresholds are gameplay settings, not manufacturer measurements.
 - Turbocharger model: boost target from throttle and rpm, spool-up/down time constants, torque
   authority multiplier (so turbo diesels are weak below ~1400–1800 rpm and strong in the midrange).
 - Rev limiter with fuel cut and hysteresis; over-rev protection / damage timer.
@@ -160,15 +158,14 @@ Detail shots: [rear 3/4](docs/gallery/car_saffron_120_rear34.jpg),
 
 - Clutch is a limited-torque coupling solved implicitly against the driven axle (stiffness
   `K = 4500 Nm/(rad/s)`), so it locks, slips, heats, fades and wears without instability.
-- Capacity = `peak torque × clutch_mult × (0.14·e + 0.86·e⁸)` where `e` is engagement derived from
-  pedal position, bite point and bite width. Heat builds from slip power, fades capacity above
-  70% and wears above 100%; cooling depends on airflow.
-- Sequential manual gearbox with per-car ratios, final drive and reverse. Shifting with the clutch
-  disengaged is clean; shifting without the clutch is only accepted when engine rpm is within
-  ~140 rpm of the target gear (clutchless rev-matched shift), otherwise it grinds. Reverse is
-  blocked above 1 m/s; reversing from rest requires the clutch.
-- Selectable transfer case on Dune, Kalinga and Sahyadri: 2H → 4H (locked 50/50 centre) → 4L
-  (low range ratio), shiftable with **G** while stationary.
+- Releasing the pedal from 70% to 30% brings the clutch through its bite zone. Clamp force
+  follows a squared smoothstep curve. The solver measures slip after applying the clutch
+  impulse to both sides. Sustained slip generates heat, fade and wear.
+- Each car has its own ratios, final drive and reverse. With manual clutch enabled, a
+  clutchless shift needs a rev match within 140 rpm. The dashboard shows the matching RPM
+  with the clutch open. Reverse is blocked above 1 m/s forward.
+- Dune, Kalinga and Sahyadri can cycle between 2H, 4H and 4L while stopped. Low range
+  scales the suggested speeds and stall thresholds by the transfer case ratio.
 
 ### Chassis (`scripts/car.gd`)
 
@@ -194,51 +191,71 @@ Detail shots: [rear 3/4](docs/gallery/car_saffron_120_rear34.jpg),
 - Suspension micro-relief from speed breakers and potholes also heaves the body by the mean of the
   four wheel offsets, so wheels travel into their arches properly over breakers.
 
-### Verified low-speed behaviour
+### Try the manual gearbox
 
-The drivetrain is tuned so each class behaves differently (`tests/gears.gd`, `tests/lugging.gd`,
-`tests/drivetrain_test.gd`):
+With the default controller layout, select **Drive**, hold **LT**, start with **Y** and
+press **B** for first. Give it about 20% **RT** and ease off **LT** over two seconds.
+The bottom bar shows clutch bite and the recommended shift range. For a slow stop,
+press LT as the engine begins to shudder. After a stall, hold LT and press Y.
 
-- **Gentle launches succeed for all 8 cars**: 15%, 25% and 35% throttle with a 2 s clutch release
-  in 1st, and 15%, 25% and 35% in reverse (speed after 2 s follow-up, km/h):
+![Tarus in fourth approaching the downshift point](docs/gallery/gear-coach.jpg)
 
-  | Car | 1st 15% | 1st 25% | 1st 35% | Rev 15% | Rev 25% | Rev 35% |
-  |---|---:|---:|---:|---:|---:|---:|
-  | Aro K10 | 5.1 | 8.7 | 13.6 | 5.2 | 7.8 | 11.9 |
-  | Tarus 1.2 | 5.1 | 6.0 | 10.3 | 4.8 | 5.6 | 7.7 |
-  | Vega 1.2 | 4.9 | 5.5 | 8.6 | 4.8 | 5.5 | 8.8 |
-  | Breeze 1.5 | 5.2 | 6.3 | 10.2 | 5.3 | 5.8 | 8.0 |
-  | Terra 1.5D | 7.0 | 8.8 | 13.4 | 7.2 | 7.7 | 11.4 |
-  | Dune 2.2D 4x4 | 8.5 | 15.6 | 18.5 | 8.5 | 16.0 | 18.7 |
-  | Kalinga 2.2D | 9.5 | 15.7 | 19.5 | 7.4 | 15.3 | 19.2 |
-  | Sahyadri 2.8D 4x4 | 7.0 | 16.7 | 19.8 | 7.0 | 16.7 | 19.6 |
+Try coasting in fourth with both triggers released on a level road. Repeat with LT fully
+pressed to feel the difference. The Tarus below stalled near 28 km/h with LT released.
 
-- Clutch dumps at idle stall; starting in 3rd stalls for every car.
-- **High gears lug and stall**: closed-throttle coast with the clutch locked on flat ground
-  (remainder of the table — 5th/6th columns are `–` where a car has no such gear):
+![Tarus after the engine stalled in fourth](docs/gallery/gear-stall.jpg)
 
-  | Car | 3rd @ 18 | 4th @ 30 | 4th @ 25 | 5th @ 40 | 6th @ 50 |
-  |---|---|---|---|---|---|
-  | Aro K10 | 3.7 s → 13.4 km/h | 10.0 s → 18.7 | 5.8 s → 18.7 | 15.9 s → 22.6 | – |
-  | Tarus 1.2 | 2.1 s → 15.9 | 8.4 s → 22.3 | 3.1 s → 22.3 | 14.5 s → 26.9 | – |
-  | Vega 1.2 | 1.9 s → 16.3 | 9.6 s → 21.6 | 4.0 s → 21.6 | 15.8 s → 26.2 | – |
-  | Breeze 1.5 | 2.5 s → 15.5 | 10.1 s → 20.5 | 5.0 s → 20.5 | 15.3 s → 26.1 | – |
-  | Terra 1.5D | 0.1 s → 17.9 | 4.8 s → 25.6 | 0.1 s → 24.9 | 9.5 s → 31.5 | 12.6 s → 38.7 |
-  | Dune 2.2D 4x4 | 3.4 s → 14.5 | 11.3 s → 19.3 | 6.2 s → 19.3 | 18.7 s → 22.1 | 23.7 s → 28.0 |
-  | Kalinga 2.2D | 3.9 s → 14.2 | 11.5 s → 19.8 | 6.1 s → 19.8 | 18.2 s → 24.4 | 24.0 s → 29.9 |
-  | Sahyadri 2.8D 4x4 | 2.2 s → 16.1 | 8.8 s → 23.1 | 2.5 s → 23.1 | 16.0 s → 27.5 | 22.8 s → 32.2 |
+**Suggested speeds in km/h** are 0-20 in first, 20-30 in second, 30-50 in third, 50-70
+in fourth, 70-90 in fifth and 90+ in sixth where fitted. You can rev beyond these guides.
 
-  With a light 15% throttle, 3rd at 15 km/h still stalls; 3rd at 20 km/h and 4th at 25 km/h lose
-  speed and either lug heavily or stall depending on the car (Tarus, Breeze and Sahyadri stall;
-  Aro and Kalinga lug to ~15.4 and ~20.3 km/h), and 4th at 30 km/h sags to ~25–26 km/h.
-- On a 6% grade in 3rd at 18 km/h closed throttle every car stalls within 0.1–1.7 s while lugging
-  (lug = 1.00, shake up to 0.95); Dune 4x4 still idles up a 4.5% grade in 1st at 5.1 km/h.
-- Bump starts work for all 8 cars (stalled, 2nd gear, 25 km/h, clutch released → 726–830 rpm).
-- ABS limits wheel slip to ~0.12–0.17 in 90–0 km/h stops; wet stops are 9–11 m longer than dry.
+**Measured stall speeds in km/h** with a locked clutch, closed throttle and normal range
+on a level road in the single-axle test (`tests/lugging.gd`). Braking, gradients, clutch
+slip and load affect the result in the full vehicle simulation.
+
+| Vehicle | 2nd | 3rd | 4th | 5th | 6th |
+|---|---:|---:|---:|---:|---:|
+| Aro K10 | 11.2 | 19.5 | 27.0 | 36.2 | - |
+| Tarus 1.2 | 11.7 | 20.1 | 28.0 | 36.6 | - |
+| Vega 1.2 | 11.7 | 20.3 | 27.9 | 36.5 | - |
+| Breeze 1.5 | 11.7 | 20.1 | 27.6 | 36.5 | - |
+| Terra 1.5D | 11.7 | 20.3 | 28.3 | 37.1 | 45.8 |
+| Dune 2.2D 4x4 | 11.3 | 19.5 | 27.1 | 34.8 | 43.2 |
+| Kalinga 2.2D | 11.3 | 19.4 | 27.1 | 35.3 | 43.6 |
+| Sahyadri 2.8D 4x4 | 11.7 | 19.8 | 27.8 | 36.1 | 44.1 |
+
+The full chassis tests exercise 64 launches across the fleet using simulated controller
+triggers at 10%, 15%, 25% and 35% RT in first and reverse. They check for stalls, forward
+or reverse motion, acceleration spikes and clutch lockup. The braking test uses 30% brake
+on the game map and records fourth-gear stalls between 25.8 and 27.3 km/h.
 
 ## Controls
 
-### Keyboard
+### Xbox-compatible controller (default "Thumb shift" layout)
+
+| Action | Input |
+|---|---|
+| Clutch / Throttle | LT / RT (analog) |
+| Brake | Right stick down or A |
+| Steer | Left stick |
+| Shift up / down | B / X |
+| Neutral / hazards | Tap / hold D-pad down |
+| Engine start/stop | Y |
+| Handbrake | RB |
+| Camera | LB |
+| Indicators | D-pad left / right |
+| Headlights / high beam | Tap / hold D-pad up |
+| Look around / look back | Right stick L/R / R3 |
+| Horn | L3 |
+| Reset / cycle 4WD | Tap / hold Back |
+| Menu | Start |
+
+A second layout ("Shoulder / paddles": R1 up, L1 down, X ignition, Y camera, B handbrake) is
+selectable in the menu. All settings (car, paint, load, A/C, time, weather, graphics, layout,
+clutch realism, bite marker, vibration, steering sensitivity, units, camera, seat, FOV, HUD mode,
+odometer) persist in `user://settings.cfg`. With controller layouts, the help screen lists every
+binding.
+
+### Keyboard fallback
 
 | Action | Key |
 |---|---|
@@ -259,30 +276,6 @@ The drivetrain is tuned so each class behaves differently (`tests/gears.gd`, `te
 | Pause menu | Esc |
 | Fullscreen | F11 |
 | Menu navigation | WASD / arrow keys, Enter / Space, Backspace |
-
-### Xbox-compatible controller (default "Thumb shift" layout)
-
-| Action | Input |
-|---|---|
-| Clutch / Throttle | LT / RT (analog) |
-| Brake | Right stick down or A |
-| Steer | Left stick |
-| Shift up / down | B / X |
-| Neutral | D-pad down |
-| Engine start/stop | Y |
-| Handbrake | RB |
-| Camera | LB |
-| Indicators | D-pad left / right |
-| Headlights | D-pad up |
-| Look around / look back | Right stick L/R / R3 |
-| Horn | L3 |
-| Reset / menu | Back / Start |
-
-A second layout ("Shoulder / paddles": R1 up, L1 down, X ignition, Y camera, B handbrake) is
-selectable in the menu. All settings (car, paint, load, A/C, time, weather, graphics, layout,
-clutch realism, bite marker, vibration, steering sensitivity, units, camera, seat, FOV, HUD mode,
-odometer) persist in `user://settings.cfg`. With controller layouts, the help screen lists every
-binding.
 
 ## The World
 
@@ -451,10 +444,10 @@ godot --path . --resolution 1920x1080 -s tests/gallery.gd
 | Test | What it verifies | Result |
 |---|---|---|
 | `gears.gd` | Gentle launches, high-gear stalls, gearing, speed/RPM formula, tractive force, 21 km/h uphill load, idle crawl | Pass |
-| `lugging.gd` | Closed-throttle stall table for 3rd–6th, low-RPM stalling per fuel type, 6% grade lugging, clutch-disengaged safety, bump starts | Pass |
-| `drivetrain_test.gd` | Idle stability, A/C idle load, 15%/25%/35% 1st and reverse launches for all 8 cars, clutch dump, 3rd/2nd starts, engine braking, limiter, clutchless rev-match, money shift over-rev, clutch heat/fade, restart, 4WD modes, payload effect | Pass |
+| `lugging.gd` | Closed-throttle stall table for 2nd–6th, band cruising, low range, 6% grade lugging, clutch-disengaged safety, bump starts | Pass |
+| `drivetrain_test.gd` | Idle stability, A/C idle load, 10%/15%/25%/35% RT first and reverse launches for all 8 cars, clutch dump, third-gear starts, engine braking, limiter, clutchless rev-match, money shift over-rev, clutch heat/fade, restart, 4WD modes, payload effect | Pass |
 | `fleet_test.gd` | All 8 GLBs loaded, RHD steering position, 4 wheel assemblies, steering/spin animation, paint/glass/lamp materials, spotlights, cockpit/hood/rear anchors, Ackermann | Pass |
-| `sim_test.gd` | End-to-end CarSim scenarios + 0–60/0–100/top-speed metrics (11.4–14.4 s to 100 km/h, 139–175 km/h), reverse, bump start, 4WD | Pass |
+| `sim_test.gd` | End-to-end CarSim scenarios + 0–60/0–100/top-speed metrics (11.2–14.0 s to 100 km/h, 139–176 km/h), reverse, bump start, 4WD | Pass |
 | `handling.gd` | Real-map high-gear braking stalls, ABS stop distances dry/wet, slip, load transfer, cornering roll, suspension bumps, map micro-height | Pass |
 | `traffic_test.gd` | World build, 24 motorcycles all with riders (10 pillions), spawn clearance, 192-vehicle spacing/overlaps over 60 s, signal queue margins, overtaking, player/vehicle separation with mass impulse + NPC stun, building/tree/boundary collision, bend-parked yield | Pass |
 | `input_test.gd` | Real `main.tscn` keyboard flow: menu → DRIVE → start → clutch → first → drive (~35 km/h) | Pass |
@@ -559,6 +552,9 @@ No engine executables, caches or temporary downloads are tracked in Git (the loc
   and fuel type rather than per-model recordings.
 
 ## Changelog
+
+- **Manual driving update** added calibrated stall speeds for each gear, smoother LT take-up,
+  low-range shift guidance, rev-match targets and controller launch regression tests.
 
 - **2026-12-18 — Revamp pass 3 (this branch):**
   - Physics: realistic high-gear lugging/stalling cutoffs and zero governor authority in 3rd+;

@@ -1,3 +1,12 @@
+# Manual driving update
+
+The current [driving guide and test measurements](README.md#try-the-manual-gearbox)
+cover clutch take-up, per-car stall speeds and controller controls. The new tests
+check 64 automated trigger launches, coasting, braking and 4L gearing. The renderer
+and world are unchanged in this update. The earlier audit below describes the previous build.
+
+---
+
 # Development status — Indian Driving Simulator overhaul
 
 Status: **complete / release-verified** (see `PROGRESS.md` for the audit and `README.md` for
