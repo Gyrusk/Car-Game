@@ -1,16 +1,53 @@
 ﻿class_name InputMgr
 extends Node
-## Reads an Xbox-compatible controller plus keyboard fallback.
-## Existing Xbox mappings are preserved. New bindings:
-##   D-pad left / right : indicators (hazard via keyboard M)
-##   Keyboard G         : cycle 4WD (2H / 4H / 4L on 4x4 vehicles)
-##   Keyboard V         : high beam toggle
-##   Keyboard J / K     : left / right indicator; M: hazard lights
-##   Keyboard B         : look back (hold)
+## Reads an Xbox-compatible controller (primary) plus a keyboard fallback.
+##
+## Controller bindings:
+##   LT = clutch (analog), RT = throttle (analog), left stick = steer,
+##   right stick = look (right stick down = brake), A = brake (plus menu OK)
+##   D-pad left / right : indicators
+##   D-pad up           : tap = lights toggle; hold >= 0.55 s = high beam toggle
+##   D-pad down         : tap = neutral; hold >= 0.55 s = hazards toggle
+##   Back / View        : short tap (< 0.60 s) = reset on release;
+##                        hold >= 0.60 s = cycle 4WD once per hold
+##   Start = menu, L3 = horn, R3 = look back
+##   Layout 0 "thumb shift"  : B = up, X = down, RB = handbrake, LB = camera,
+##                             Y = ignition
+##   Layout 1 "shoulder shift": RB = up, LB = down, B = handbrake, Y = camera,
+##                             X = ignition
+##
+## Keyboard fallback (silent fallback for menus / tests / no pad):
+##   W/S/A/D or arrows = drive, Shift = clutch, Space = handbrake,
+##   Q/E = shift, I = ignition, C = camera, R = reset, L = lights,
+##   N = neutral, G = 4WD, V = high beam, J/K = indicators, M = hazards,
+##   H = horn, B = look back, Z/X = look, Esc = menu, F11 = fullscreen.
+
+# --- Controller tuning ------------------------------------------------------
+const TRIGGER_DEADZONE := 0.05
+const TRIGGER_SATURATION := 0.95
+const THROTTLE_LINEAR := 0.70       # throttle = 0.70*t + 0.30*t^2 (mild progressive)
+const CLUTCH_BITE_SHAPE := 0.35     # expands trigger travel across the bite zone
+const STICK_STEER_DEADZONE := 0.08
+const STICK_STEER_EXPO := 1.3
+const LOOK_DEADZONE := 0.28
+const LOOK_SMOOTH_RATE := 18.0      # ~55 ms smoothing at 60 fps
+const STICK_BRAKE_DEADZONE := 0.12
+const STICK_BRAKE_SPAN := 0.85
+
+# --- Controller hold-combo timing ------------------------------------------
+const DPAD_HOLD_TIME := 0.55        # D-pad up/down: extra action after hold
+const BACK_HOLD_TIME := 0.60        # Back/View: hold = 4WD, short tap = reset
+const COMBO_PRIMARY := 1            # bit 0: tap / press action fires this frame
+const COMBO_HOLD := 2               # bit 1: hold action fires this frame (once)
+
+# --- Keyboard clutch fallback ----------------------------------------------
+const KB_CLUTCH_PRESS_RATE := 6.0     # pedal/s -> full disengage in ~0.167 s
+const KB_CLUTCH_RELEASE_FAST := 0.80  # pedal/s in free play (away from the bite)
+const KB_CLUTCH_RELEASE_BITE := 0.60  # pedal/s through the friction / bite zone
 
 var layout := 0 # 0 = thumb shift (B up / X down), 1 = shoulder shift (R1 up / L1 down)
 var device := -1
-var device_name := "No controller - keyboard"
+var device_name := "No controller - keyboard fallback"
 var steer := 0.0
 var throttle := 0.0
 var brake := 0.0
@@ -27,6 +64,116 @@ var kb_throttle := 0.0
 var kb_brake := 0.0
 var kb_clutch := 0.0
 var kb_steer := 0.0
+var _combo_dpad_up := {"was_down": false, "t": 0.0, "fired": false}
+var _combo_dpad_down := {"was_down": false, "t": 0.0, "fired": false}
+var _combo_back := {"was_down": false, "t": 0.0, "fired": false}
+
+
+# --- Pure helpers (unit-testable headless, no hardware needed) --------------
+
+## RT -> throttle pedal [0, 1]. Deadzone 0.05, full at 0.95, mild progressive
+## curve (slope 0.70 at low travel -> 1.30 at full) for fine launch control.
+static func map_trigger_throttle(raw: float) -> float:
+	var t := clampf((raw - TRIGGER_DEADZONE) / (TRIGGER_SATURATION - TRIGGER_DEADZONE), 0.0, 1.0)
+	return t * (THROTTLE_LINEAR + (1.0 - THROTTLE_LINEAR) * t)
+
+
+## LT -> clutch pedal [0, 1]; 0 = fully released (engaged), 1 = fully pressed
+## (disengaged). Deadzone 0.05, full at 0.95. Linear-ish curve with slope 1.35
+## in free play (near 0 and 1) and 0.65 around the middle, so more raw trigger
+## travel maps onto the bite zone (~pedal 0.30..0.70) for finer slip control.
+static func map_trigger_clutch(raw: float) -> float:
+	var t := clampf((raw - TRIGGER_DEADZONE) / (TRIGGER_SATURATION - TRIGGER_DEADZONE), 0.0, 1.0)
+	return clampf(t + CLUTCH_BITE_SHAPE / TAU * sin(TAU * t), 0.0, 1.0)
+
+
+## Left-stick X -> steering [-1, 1]. Deadzone 0.08, gentle expo 1.3.
+static func map_steer_stick(lx: float) -> float:
+	var t := clampf((absf(lx) - STICK_STEER_DEADZONE) / (1.0 - STICK_STEER_DEADZONE), 0.0, 1.0)
+	return signf(lx) * pow(t, STICK_STEER_EXPO)
+
+
+## Right-stick X -> look [-1, 1]. Deadzone 0.28, linear after the deadzone.
+static func map_look_stick(rx: float) -> float:
+	var t := clampf((absf(rx) - LOOK_DEADZONE) / (1.0 - LOOK_DEADZONE), 0.0, 1.0)
+	return signf(rx) * t
+
+
+## Right-stick Y (down positive) -> brake axis [0, 1].
+static func map_brake_stick(ry: float) -> float:
+	return clampf((ry - STICK_BRAKE_DEADZONE) / STICK_BRAKE_SPAN, 0.0, 1.0)
+
+
+## Right stick -> (x = look [-1, 1], y = brake axis [0, 1]) before smoothing
+## and the A-button brake override. The stick is claimed for look when it is
+## pushed sideways past LOOK_DEADZONE and is at least as horizontal as
+## vertical; in that case the brake axis is suppressed so a diagonal look
+## input never fights the brake, while straight-down still brakes cleanly.
+static func map_right_stick(rx: float, ry: float) -> Vector2:
+	var looking := absf(rx) > LOOK_DEADZONE and absf(rx) >= absf(ry)
+	var look := map_look_stick(rx) if looking else 0.0
+	var brk := 0.0 if looking else map_brake_stick(ry)
+	return Vector2(look, brk)
+
+
+## Keyboard clutch release speed (pedal units per second) at pedal position v.
+## Free play (v near 1.0 and near 0.0) is quicker; the bite zone (~0.35..0.65)
+## is slower so releasing Shift is progressive and controllable.
+static func kb_clutch_rate(v: float) -> float:
+	var w := smoothstep(0.16, 0.40, v) * (1.0 - smoothstep(0.60, 0.84, v))
+	return lerpf(KB_CLUTCH_RELEASE_FAST, KB_CLUTCH_RELEASE_BITE, w)
+
+
+## Advances the keyboard clutch pedal by delta seconds while Shift is released.
+## Pure; returns the new pedal value in [0, 1]. Sub-steps so the profile is
+## independent of frame rate and large test deltas.
+static func kb_clutch_release_step(v: float, delta: float) -> float:
+	var out := clampf(v, 0.0, 1.0)
+	if delta <= 0.0 or out <= 0.0:
+		return out
+	var steps := clampi(int(ceil(delta * 120.0)), 1, 1024)
+	var dt := delta / float(steps)
+	for i in steps:
+		if out <= 0.0:
+			break
+		out = maxf(0.0, out - kb_clutch_rate(out) * dt)
+	return out
+
+
+## Pure hold-combo state machine for one controller button.
+## state: Dictionary owned by caller, e.g. {"was_down": false, "t": 0.0, "fired": false}.
+##   down       : button level this frame
+##   delta      : frame time (s)
+##   hold_sec   : seconds held before the hold action fires (once per hold)
+##   on_release : false -> primary fires on press edge
+##                true  -> primary fires on release if held < hold_sec (neutral / lights / reset)
+## Returns a bitmask: COMBO_PRIMARY (1) and/or COMBO_HOLD (2) firing this frame.
+static func hold_combo_step(state: Dictionary, down: bool, delta: float, hold_sec: float, on_release: bool) -> int:
+	var was_down: bool = state.get("was_down", false)
+	var t: float = state.get("t", 0.0)
+	var fired: bool = state.get("fired", false)
+	var out := 0
+	if down:
+		if not was_down:
+			t = 0.0
+			fired = false
+			if not on_release:
+				out |= COMBO_PRIMARY
+		was_down = true
+		t += maxf(delta, 0.0)
+		if not fired and t >= hold_sec:
+			fired = true
+			out |= COMBO_HOLD
+	else:
+		if was_down and on_release and not fired:
+			out |= COMBO_PRIMARY
+		was_down = false
+		t = 0.0
+		fired = false
+	state["was_down"] = was_down
+	state["t"] = t
+	state["fired"] = fired
+	return out
 
 
 func _btn(b: JoyButton) -> bool:
@@ -45,7 +192,7 @@ func poll(delta: float) -> void:
 			device_name = Input.get_joy_name(device)
 	else:
 		device = -1
-		device_name = "No controller - keyboard"
+		device_name = "No controller - keyboard fallback"
 
 	var st := {}
 	var p_steer := 0.0
@@ -57,20 +204,22 @@ func poll(delta: float) -> void:
 	if device >= 0:
 		var lx := Input.get_joy_axis(device, JOY_AXIS_LEFT_X)
 		var ly := Input.get_joy_axis(device, JOY_AXIS_LEFT_Y)
-		p_steer = signf(lx) * pow(clampf((absf(lx) - 0.06) / 0.94, 0.0, 1.0), 1.4)
+		p_steer = map_steer_stick(lx)
 		raw_r2 = Input.get_joy_axis(device, JOY_AXIS_TRIGGER_RIGHT)
 		raw_l2 = Input.get_joy_axis(device, JOY_AXIS_TRIGGER_LEFT)
-		p_thr = clampf((raw_r2 - 0.02) / 0.96, 0.0, 1.0)
-		p_clutch = clampf((raw_l2 - 0.02) / 0.96, 0.0, 1.0)
+		p_thr = map_trigger_throttle(raw_r2)
+		p_clutch = map_trigger_clutch(raw_l2)
 		var rx := Input.get_joy_axis(device, JOY_AXIS_RIGHT_X)
 		var ry := Input.get_joy_axis(device, JOY_AXIS_RIGHT_Y)
-		p_brake = clampf((ry - 0.12) / 0.85, 0.0, 1.0)
+		# Look claims the right stick whenever it is mostly horizontal, so a
+		# diagonal look input never also drags the brake along.
+		var rb := map_right_stick(rx, ry)
+		p_look = rb.x
+		p_brake = rb.y
 		if _btn(JOY_BUTTON_A):
 			p_brake = 1.0
-		if absf(rx) > 0.3 and absf(rx) > absf(ry):
-			p_look = rx
 		if layout == 0:
-			# Thumb shift: left index finger stays on the L2 clutch
+			# Thumb shift: left index finger stays on the LT clutch
 			p_hb = 1.0 if _btn(JOY_BUTTON_RIGHT_SHOULDER) else 0.0
 			st["ignition"] = _btn(JOY_BUTTON_Y)
 			st["camera"] = _btn(JOY_BUTTON_LEFT_SHOULDER)
@@ -83,10 +232,7 @@ func poll(delta: float) -> void:
 			st["camera"] = _btn(JOY_BUTTON_Y)
 			st["down"] = _btn(JOY_BUTTON_LEFT_SHOULDER)
 			st["up"] = _btn(JOY_BUTTON_RIGHT_SHOULDER)
-		st["reset"] = _btn(JOY_BUTTON_BACK)
 		st["menu"] = _btn(JOY_BUTTON_START)
-		st["lights"] = _btn(JOY_BUTTON_DPAD_UP)
-		st["neutral"] = _btn(JOY_BUTTON_DPAD_DOWN)
 		st["ind_l"] = _btn(JOY_BUTTON_DPAD_LEFT)
 		st["ind_r"] = _btn(JOY_BUTTON_DPAD_RIGHT)
 		st["m_up"] = _btn(JOY_BUTTON_DPAD_UP) or ly < -0.6
@@ -103,13 +249,37 @@ func poll(delta: float) -> void:
 		horn = false
 		look_back = false
 
-	# keyboard (analog-ish ramps)
+	# Controller hold-combos. Evaluated even with no pad so timers reset cleanly.
+	#   D-pad up   : tap = lights, hold >= 0.55 s = high_beam once per hold
+	#   D-pad down : tap = neutral, hold >= 0.55 s = hazards once per hold
+	#   Back/View  : short tap = reset on release, hold >= 0.60 s = fourwd once
+	# Menu navigation fields (m_up/m_down/m_back/...) are separate and unchanged.
+	var c_up := hold_combo_step(_combo_dpad_up, _btn(JOY_BUTTON_DPAD_UP), delta, DPAD_HOLD_TIME, true)
+	var c_dn := hold_combo_step(_combo_dpad_down, _btn(JOY_BUTTON_DPAD_DOWN), delta, DPAD_HOLD_TIME, true)
+	var c_back := hold_combo_step(_combo_back, _btn(JOY_BUTTON_BACK), delta, BACK_HOLD_TIME, true)
+	if c_up & COMBO_PRIMARY:
+		st["lights"] = true
+	if c_up & COMBO_HOLD:
+		st["high_beam"] = true
+	if c_dn & COMBO_PRIMARY:
+		st["neutral"] = true
+	if c_dn & COMBO_HOLD:
+		st["hazards"] = true
+	if c_back & COMBO_PRIMARY:
+		st["reset"] = true
+	if c_back & COMBO_HOLD:
+		st["fourwd"] = true
+
+	# keyboard fallback (analog-ish ramps)
 	var k_up := _key(KEY_W) or _key(KEY_UP)
 	var k_dn := _key(KEY_S) or _key(KEY_DOWN)
 	var k_cl := _key(KEY_SHIFT)
 	kb_throttle = move_toward(kb_throttle, 1.0 if k_up else 0.0, delta * (3.0 if k_up else 6.0))
 	kb_brake = move_toward(kb_brake, 1.0 if k_dn else 0.0, delta * 5.0)
-	kb_clutch = move_toward(kb_clutch, 1.0 if k_cl else 0.0, delta * (6.0 if k_cl else 1.2))
+	if k_cl:
+		kb_clutch = move_toward(kb_clutch, 1.0, delta * KB_CLUTCH_PRESS_RATE)
+	else:
+		kb_clutch = kb_clutch_release_step(kb_clutch, delta)
 	var ks := 0.0
 	if _key(KEY_A) or _key(KEY_LEFT):
 		ks -= 1.0
@@ -124,7 +294,7 @@ func poll(delta: float) -> void:
 	clutch = lerpf(clutch, maxf(p_clutch, kb_clutch), sm)
 	handbrake = maxf(p_hb, 1.0 if _key(KEY_SPACE) else 0.0)
 	steer = p_steer if absf(p_steer) > absf(kb_steer) else kb_steer
-	look_x = p_look
+	look_x = lerpf(look_x, p_look, minf(1.0, delta * LOOK_SMOOTH_RATE))
 	if _key(KEY_Z):
 		look_x = -1.0
 	if _key(KEY_X):

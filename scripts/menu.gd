@@ -283,7 +283,7 @@ func _draw() -> void:
 			_panel(Rect2(lx + 16, y - 20, lw - 32, row_h - 3), Color(1.0, 0.57, 0.18, 0.20), 6.0)
 			draw_rect(Rect2(lx + 16, y - 20, 4, row_h - 3), Color(1.0, 0.57, 0.18))
 		_t(_label(items[i]), Vector2(lx + 32, y), 16, Color.WHITE if on else Color(1, 1, 1, 0.75))
-	_t("Arrows / D-pad: navigate   Enter / A: select   Esc / B: back", Vector2(lx + 26, ly + lh - 18), 12, Color(1, 1, 1, 0.5))
+	_t("D-pad / Left stick: navigate   A: select   B: back", Vector2(lx + 26, ly + lh - 18), 12, Color(1, 1, 1, 0.5))
 
 	# ------------------------------------------------------- right car card panel
 	var cx := _cx
@@ -353,9 +353,9 @@ func _draw() -> void:
 	var inp: InputMgr = main.inp
 	_t("Controller:  " + inp.device_name, Vector2(cx + 20, my + 28), 15, Color(1, 1, 1, 0.9))
 	_t("Drag to orbit · %d / %d vehicles" % [car_sel + 1, main.cars.size()], Vector2(cx + cw - 20, my + 28), 12, Color(1, 1, 1, 0.55), 240.0, HORIZONTAL_ALIGNMENT_RIGHT)
-	_t("Keyboard: W/S throttle/brake · A/D steer · Shift clutch · E/Q shift · I engine", Vector2(cx + 20, my + 50), 11, Color(1, 1, 1, 0.45))
-	_bar_label(Vector2(cx + 20, my + 66), "L2 clutch", inp.raw_l2, Color("69b9ff"), cw - 170.0)
-	_bar_label(Vector2(cx + 20, my + 92), "R2 gas", inp.raw_r2, Color("59f6d7"), cw - 170.0)
+	_t("Controller-first: LT clutch · RT throttle · B/X shift · A brake · Start menu", Vector2(cx + 20, my + 50), 11, Color(1, 1, 1, 0.45))
+	_bar_label(Vector2(cx + 20, my + 66), "LT clutch", inp.raw_l2, Color("69b9ff"), cw - 170.0)
+	_bar_label(Vector2(cx + 20, my + 92), "RT throttle", inp.raw_r2, Color("59f6d7"), cw - 170.0)
 	_bar_label(Vector2(cx + 20, my + 118), "Steer", inp.steer * 0.5 + 0.5, Color("ffb647"), cw - 170.0)
 
 	# ------------------------------------------------------------ help / tips strip
@@ -363,11 +363,11 @@ func _draw() -> void:
 	if hy < 836.0:
 		_panel(Rect2(cx, hy, cw, 900.0 - hy - 26.0), Color(0.025, 0.05, 0.085, 0.72), 12.0, Color(0, 0, 0, 0), 0)
 		var lines2 := [
-			"PULLING AWAY  clutch in (LT/Shift) → first (B/E) → a little gas (RT/W)",
-			"→ release LT slowly through the bite point while the car moves off.",
-			"4x4: G cycles 2H / 4H / 4L.   J / K indicators · M hazards · V high beam.",
-			"L lights · C camera · R reset · Z/X look · B look back · H horn.",
-			"Live 3D preview: drag anywhere to orbit the car.  A selects settings.",
+			"PULLING AWAY: hold LT → B for 1st → a little RT → release LT through the bite.",
+			"Bands: 1st 0-20 · 2nd 20-30 · 3rd 30-50 · 4th 50-70 · 5th 70-90 · 6th 90+ km/h.",
+			"Lugging: 4th under ~30 km/h stalls. Shift down (X) or hold LT in time.",
+			"D-pad Up: lights (hold: high beam) · D-pad Down: neutral (hold: hazards).",
+			"Hold Back: 2H/4H/4L · Tap Back: reset · RB: handbrake · LB: camera · Start: menu.",
 		]
 		for i in lines2.size():
 			if hy + 22.0 + i * 20.0 < 880.0:
@@ -403,22 +403,26 @@ func _graph(rect: Rect2, c: Dictionary) -> void:
 
 func _help(x: float, y: float, w: float) -> void:
 	var thumb: bool = int(main.settings["layout"]) == 0
+	var shift_up := "B" if thumb else "RB"
+	var shift_down := "X" if thumb else "LB"
+	var ign := "Y" if thumb else "X"
+	var cam := "LB" if thumb else "Y"
+	var hb := "RB" if thumb else "B"
 	var rows := [
-		["L2 (Shift)", "Clutch (analog) - release slowly through the bite point"],
-		["R2 (W)", "Throttle"],
-		["Right stick down / A", "Brake (S)"],
-		["R1 / B", "Handbrake (Space)"],
-		["Left stick", "Steer (A / D)"],
-		["B / X  or  R1 / L1", "Shift up / down (E / Q)"],
-		["D-pad down", "Neutral (N)"],
-		["D-pad L / R", "Indicators (J / K)    M: hazards"],
-		["Y / X", "Engine start / stop (I)"],
-		["L1 / Y", "Change camera (C)"],
-		["Right stick L/R", "Look around    R3: look back (Z / X / B)"],
-		["D-pad up", "Headlights (L)    V: high beam    G: 2H/4H/4L"],
-		["L3", "Horn (H)"],
-		["View / Back", "Reset to road (R)    Start / Esc: menu"],
-		["F11", "Toggle fullscreen"],
+		["LT", "Clutch (analog) - release steadily through the marked bite band"],
+		["RT", "Throttle - ease in from 10-35% to pull away smoothly"],
+		["A / Right stick down", "Brake"],
+		[hb, "Handbrake"],
+		["Left stick", "Steer (progressive lock with speed)"],
+		[shift_up + " / " + shift_down, "Shift up / down - hold LT for clean clutch shifts"],
+		[ign, "Engine start / stop"],
+		[cam, "Change camera"],
+		["D-pad Up", "Lights - hold 0.55 s for high beam"],
+		["D-pad Down", "Neutral - hold 0.55 s for hazard lights"],
+		["D-pad Left / Right", "Indicators"],
+		["Back / View", "Tap: reset to road - hold 0.6 s: 2H / 4H / 4L (4x4)"],
+		["Right stick / R3", "Look around / look back - L3: horn"],
+		["Start", "Pause menu"],
 		["Help toggle", "Clutchless shifts work when engine rpm matches the gear."],
 	]
 	for i in rows.size():
@@ -427,13 +431,13 @@ func _help(x: float, y: float, w: float) -> void:
 		_t(rows[i][1], Vector2(x + 170, ry), 14, Color.WHITE, w - 175.0)
 	var ty := y + rows.size() * 27.0 + 14.0
 	var tips := [
-		"Pulling away: clutch in, 1st, a little gas, release the clutch slowly. Hold at the bite point while the car moves off.",
-		"Too slow in a high gear? The engine shudders, loses torque and can stall. Downshift or press the clutch.",
+		"Pulling away: hold LT, tap %s for 1st, a little RT, then release LT slowly through the bite band. Hold it there to creep." % shift_up,
+		"Speed bands: 1st 0-20 - 2nd 20-30 - 3rd 30-50 - 4th 50-70 - 5th 70-90 - 6th 90+ km/h. The HUD coach marks your band.",
+		"4th below ~30 km/h lugs, shudders and stalls. Shift down with %s before the revs fall too far." % shift_down,
 		"Diesels (Terra, Dune, Kalinga, Sahyadri) crawl strongly at idle. Small petrols need revs and clutch finesse.",
-		"Full throttle at very low rpm in 1st spins the wheels; ease onto the gas to find traction.",
-		"Dumping the clutch at idle stalls the engine. In gear while rolling, releasing the clutch can bump-start it.",
-		"On steep hills use a lower gear, more throttle and handbrake hold. 4L multiplies wheel torque for off-road climbs.",
+		"Dumping LT at idle stalls the engine. In gear while rolling, releasing LT can bump-start it.",
+		"On steep hills use a lower gear, more throttle and %s handbrake hold. 4L multiplies wheel torque for off-road climbs." % hb,
 	]
 	for i in tips.size():
 		_t(tips[i], Vector2(x, ty + i * 23.0), 13, Color(0.82, 0.9, 1.0, 0.85), w)
-	_t("Press A / Enter or B / Esc to go back", Vector2(x, ty + tips.size() * 23.0 + 20.0), 13, Color(1, 1, 1, 0.55))
+	_t("Press A or B to go back", Vector2(x, ty + tips.size() * 23.0 + 20.0), 13, Color(1, 1, 1, 0.55))

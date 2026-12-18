@@ -10,6 +10,8 @@ const RED := Color("ff4b38")
 const DIM := Color(0.86, 0.92, 1.0, 0.78)
 const PANEL := Color("07121ee6")
 const PANEL_LIGHT := Color("0d1d2ecc")
+const OK := Color("5dff86")
+const OFF_COL := Color(0.68, 0.78, 0.88, 0.72)
 
 var main: Node
 var msgs: Array = [] # [text, time_left, color]
@@ -69,6 +71,40 @@ func _panel(rect: Rect2, col: Color = PANEL, accent: Color = Color(0, 0, 0, 0), 
 	draw_style_box(sb, rect)
 
 
+## Rounded box with optional full border (cached; keep colors from a small set).
+func _box(rect: Rect2, bg: Color, radius: float, border := Color(0, 0, 0, 0), bw := 0) -> void:
+	var key: String = "box|%s|%s|%.0f|%d" % [bg.to_html(true), border.to_html(true), radius, bw]
+	var sb: StyleBoxFlat = _style_cache.get(key)
+	if sb == null:
+		sb = StyleBoxFlat.new()
+		sb.bg_color = bg
+		sb.corner_radius_top_left = int(radius)
+		sb.corner_radius_top_right = int(radius)
+		sb.corner_radius_bottom_left = int(radius)
+		sb.corner_radius_bottom_right = int(radius)
+		if bw > 0:
+			sb.border_width_left = bw
+			sb.border_width_right = bw
+			sb.border_width_top = bw
+			sb.border_width_bottom = bw
+			sb.border_color = border
+		_style_cache[key] = sb
+	draw_style_box(sb, rect)
+
+
+## Controller glyph for an action, following the active stick/shoulder layout.
+func _glyph(action: String) -> String:
+	var l1: bool = main != null and main.inp != null and int(main.inp.layout) == 1
+	match action:
+		"up": return "RB" if l1 else "B"
+		"down": return "LB" if l1 else "X"
+		"ign": return "X" if l1 else "Y"
+		"clutch": return "LT"
+		"gas": return "RT"
+		"brake": return "A"
+	return ""
+
+
 func _bar(rect: Rect2, frac: float, col: Color, bg := Color(1, 1, 1, 0.13)) -> void:
 	draw_rect(rect, bg)
 	draw_rect(Rect2(rect.position, Vector2(rect.size.x * clampf(frac, 0.0, 1.0), rect.size.y)), col)
@@ -107,6 +143,9 @@ func _draw() -> void:
 	_cluster(Vector2(W - 172.0, 728.0), 114.0, car, d)
 	_warnings(Vector2(W * 0.5, 108.0), car, d)
 	_compass(Vector2(W * 0.5, 30.0), car)
+	# gear band coach sits bottom-centre between the pedals and the gauges; it is
+	# kept in minimal HUD too because it is part of the gear/clutch feedback.
+	_coach(Vector2(W * 0.5 - 226.0, 794.0), 452.0, car, d)
 	if not minimal:
 		_info(car, d)
 		_pedals(Vector2(34.0, 858.0), d)
@@ -189,6 +228,175 @@ func _draw_arrow(p: Vector2, dir: float, col: Color) -> void:
 	draw_colored_polygon(pts, col)
 
 
+# ------------------------------------------------------------ gear band coach
+
+
+func _map_x(v: float, lo: float, hi: float, r: Rect2) -> float:
+	return r.position.x + r.size.x * clampf((v - lo) / maxf(hi - lo, 0.001), 0.0, 1.0)
+
+
+func _ordinal(g: int) -> String:
+	match g:
+		1: return "1st"
+		2: return "2nd"
+		3: return "3rd"
+		4: return "4th"
+		5: return "5th"
+		6: return "6th"
+	return str(g)
+
+
+func _scaled_num(v: float, disp: float) -> String:
+	var x: float = v * disp
+	if disp == 1.0 and absf(x - roundf(x)) > 0.05:
+		return "%.1f" % x
+	return str(roundi(x))
+
+
+## Right-aligned rounded status pill, optionally with a controller glyph chip.
+func _pill(t: String, glyph: String, right_x: float, cy: float, col: Color, pulse := 1.0) -> void:
+	var tw: float = font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+	var chip_w: float = (maxf(18.0, font.get_string_size(glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x + 10.0) if glyph != "" else 0.0)
+	var w: float = 11.0 + tw + ((6.0 + chip_w + 5.0) if glyph != "" else 10.0)
+	var x0: float = right_x - w
+	_box(Rect2(x0, cy - 12.0, w, 24.0), Color(col.r, col.g, col.b, 0.16), 12.0, Color(col.r, col.g, col.b, 0.55), 1)
+	_txt(t, Vector2(x0 + 11.0, cy), 12, Color(col.r, col.g, col.b, clampf(pulse, 0.0, 1.0)), HORIZONTAL_ALIGNMENT_LEFT, tw + 4.0, 0)
+	if glyph != "":
+		var cx0: float = right_x - 5.0 - chip_w
+		_box(Rect2(cx0, cy - 8.0, chip_w, 16.0), Color(col.r, col.g, col.b, 0.95), 5.0)
+		_txt(glyph, Vector2(cx0 + chip_w * 0.5, cy), 10, Color(0.03, 0.07, 0.10), HORIZONTAL_ALIGNMENT_CENTER, 40.0, 0)
+
+
+## Controller-first gear band coach: current gear + recommended band, a live
+## speed marker on an auto-framed band bar, and the action hint (B/X or LT).
+func _coach(p: Vector2, w: float, car: CarSim, d: Drivetrain) -> void:
+	if main == null or main.inp == null or d == null:
+		return
+	var inp: InputMgr = main.inp
+	var gear: int = int(d.gear)
+	var st: String = String(d.state)
+	var spd: float = absf(car.u) * 3.6
+	var mph: bool = bool(main.settings.get("mph", false))
+	var disp: float = 0.621371 if mph else 1.0
+	var unit: String = "mph" if mph else "km/h"
+	var neutral: bool = gear == 0
+	var guide_gear := 1 if neutral else gear
+	var band := d.gear_band_kmh(guide_gear) / car.final_drive_mode
+	var floor_kmh := d.stall_speed_kmh(guide_gear, car.final_drive_mode)
+	var bite := Vector2(d.bite_start() - d.bite_width, d.bite_start())
+	var pedal: float = float(d.clutch_pedal)
+	var eng: float = float(d.engagement)
+	var in_bite: bool = pedal > bite.x and pedal < bite.y
+	var locked: bool = d.clutch_locked
+	var launch_input: bool = inp.throttle > 0.05 or (eng > 0.02 and eng < 0.98) or in_bite
+	var launching: bool = launch_input and spd < 4.0
+	# ---- status
+	var col := OK
+	var status := "IN BAND"
+	var glyph := ""
+	var pulse := 1.0
+	if st == "stalled":
+		status = "STALLED"
+		col = RED
+	elif st == "off":
+		status = "ENGINE OFF"
+		col = OFF_COL
+	elif st == "cranking":
+		status = "STARTING"
+		col = AMBER
+	elif neutral:
+		status = "SELECT GEAR"
+		col = Color("9fd2ff")
+		glyph = _glyph("up")
+	elif eng <= 0.01:
+		status = "CLUTCH IN"
+		col = Color("9fd2ff")
+	elif gear < 0:
+		if spd < floor_kmh:
+			if locked or d.lug > 0.15:
+				status = "STALL RISK"
+				col = RED
+			else:
+				status = "LAUNCH" if launching else "IN BAND"
+		elif spd > band.y:
+			status = "EASE OFF"
+			col = AMBER
+	else:
+		if spd < floor_kmh and (gear >= 2 or locked or d.lug > 0.15):
+			status = "STALL RISK"
+			col = RED
+		elif spd < band.x:
+			status = "SHIFT DOWN"
+			col = AMBER
+			glyph = _glyph("down")
+		elif spd > band.y and gear < d.n_gears:
+			status = "SHIFT UP"
+			col = AMBER
+			glyph = _glyph("up")
+		elif spd < floor_kmh:
+			status = "LAUNCH" if launching else "IN BAND"
+	if status == "STALL RISK":
+		# Quantised pulse keeps the style cache bounded.
+		pulse = 0.76 + 0.08 * clampi(int((0.5 + 0.5 * sin(_frame_t * 8.0)) * 4.0), 0, 3)
+	# ---- card
+	var h := 92.0
+	_panel(Rect2(p, Vector2(w, h)), PANEL, Color(col.r, col.g, col.b, 0.85), 8.0)
+	_box(Rect2(p + Vector2(14, 10), Vector2(38, 26)), Color(col.r, col.g, col.b, 0.95), 8.0)
+	_txt(d.gear_label(), Vector2(p.x + 33.0, p.y + 23.0), 18, Color("07131f"), HORIZONTAL_ALIGNMENT_CENTER, 38.0, 0)
+	var title := ""
+	if neutral:
+		title = "N · Neutral"
+	elif gear < 0:
+		title = "R · %s–%s %s" % [_scaled_num(band.x, disp), _scaled_num(band.y, disp), unit]
+	else:
+		title = "%s · %s–%s %s" % [_ordinal(gear), _scaled_num(band.x, disp), _scaled_num(band.y, disp), unit]
+	_txt(title, Vector2(p.x + 60.0, p.y + 29.0), 15, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 260.0, 2)
+	_pill(status, glyph, p.x + w - 12.0, p.y + 23.0, col, pulse)
+	# ---- band bar (auto-framed around this gear's band + stall floor)
+	var tr := Rect2(p.x + 14.0, p.y + 46.0, w - 28.0, 12.0)
+	var span: float = maxf(band.y - band.x, 8.0)
+	var dom_lo: float = band.x - span * 0.55
+	if floor_kmh > 0.0:
+		dom_lo = minf(dom_lo, floor_kmh - span * 0.15)
+	dom_lo = maxf(dom_lo, 0.0)
+	var dom_hi: float = band.y + span * 0.55
+	if dom_hi <= dom_lo + 1.0:
+		dom_hi = dom_lo + 20.0
+	_box(tr, Color(1, 1, 1, 0.10), 6.0)
+	var dim_f: float = 1.0 if st == "running" or neutral else 0.55
+	var bx0: float = _map_x(band.x, dom_lo, dom_hi, tr)
+	var bx1: float = _map_x(band.y, dom_lo, dom_hi, tr)
+	var zc: Color = TEAL if neutral else OK
+	_box(Rect2(bx0, tr.position.y + 2.0, maxf(bx1 - bx0, 4.0), tr.size.y - 4.0), Color(zc.r, zc.g, zc.b, (0.16 if neutral else 0.26) * dim_f), 4.0, Color(zc.r, zc.g, zc.b, 0.72 * dim_f), 1)
+	if floor_kmh > 0.0 and floor_kmh > dom_lo:
+		var fx: float = _map_x(minf(floor_kmh, dom_hi), dom_lo, dom_hi, tr)
+		if fx - tr.position.x > 6.0:
+			_box(Rect2(tr.position.x + 2.0, tr.position.y + 2.0, maxf(fx - tr.position.x - 4.0, 2.0), tr.size.y - 4.0), Color(RED.r, RED.g, RED.b, 0.34 * dim_f), 4.0)
+	var mcol := Color(col.r, col.g, col.b, pulse * dim_f)
+	var mx: float = clampf(_map_x(spd, dom_lo, dom_hi, tr), tr.position.x + 4.0, tr.position.x + tr.size.x - 4.0)
+	var my: float = tr.position.y + tr.size.y * 0.5
+	draw_line(Vector2(mx, tr.position.y - 5.0), Vector2(mx, tr.position.y + tr.size.y + 5.0), Color(0.02, 0.04, 0.07, 0.80), 4.0, true)
+	draw_line(Vector2(mx, tr.position.y - 5.0), Vector2(mx, tr.position.y + tr.size.y + 5.0), mcol, 2.0, true)
+	draw_circle(Vector2(mx, my), 6.0, Color(0.02, 0.04, 0.07, 0.92), true, -1.0, true)
+	draw_circle(Vector2(mx, my), 4.2, mcol, true, -1.0, true)
+	# ---- captions under the bar
+	var base_y: float = p.y + 80.0
+	var hint := ""
+	if st == "running" and not neutral and (gear == 1 or gear == -1) and spd < 4.0 and launch_input:
+		hint = "FEATHER LT THROUGH BITE"
+	if hint != "":
+		_txt(hint, Vector2(tr.position.x, base_y), 10, TEAL, HORIZONTAL_ALIGNMENT_LEFT, 220.0, 1)
+	elif neutral:
+		_txt("1st %s–%s %s" % [_scaled_num(band.x, disp), _scaled_num(band.y, disp), unit], Vector2(tr.position.x, base_y), 10, Color(0.80, 0.90, 1.0, 0.70), HORIZONTAL_ALIGNMENT_LEFT, 220.0, 1)
+	elif floor_kmh > 0.0:
+		var scol: Color = Color(RED.r, RED.g, RED.b, 0.95) if status == "STALL RISK" else Color(1.0, 0.50, 0.42, 0.75)
+		_txt("STALL < %s %s" % [_scaled_num(floor_kmh, disp), unit], Vector2(tr.position.x, base_y), 10, scol, HORIZONTAL_ALIGNMENT_LEFT, 140.0, 1)
+	var tcol := Color(0.90, 0.96, 1.0, 0.82)
+	if band.x > dom_lo + (dom_hi - dom_lo) * 0.08:
+		_txt(_scaled_num(band.x, disp), Vector2(bx0, base_y), 10, tcol, HORIZONTAL_ALIGNMENT_CENTER, 80.0, 1)
+	_txt(_scaled_num(band.y, disp), Vector2(bx1, base_y), 10, tcol, HORIZONTAL_ALIGNMENT_CENTER, 80.0, 1)
+
+
 func _compass(c: Vector2, car: CarSim) -> void:
 	var heading: float = fposmod(-rad_to_deg(car.yaw), 360.0) # bearing with +Z = north
 	_panel(Rect2(c + Vector2(-130, -18), Vector2(260, 32)), Color(0.03, 0.06, 0.10, 0.55), Color(0, 0, 0, 0), 16.0)
@@ -214,21 +422,21 @@ func _compass(c: Vector2, car: CarSim) -> void:
 
 func _info(car: CarSim, d: Drivetrain) -> void:
 	var p := Vector2(40, 50)
-	var inp: InputMgr = main.inp
 	var caption := ""
+	# Controller-first copy: glyphs follow the active shift layout (B/X or RB/LB).
 	if d.state == "off" or d.state == "stalled":
-		caption = "Shift + I to start" if inp.device < 0 else "LT + %s to start" % ("Y" if inp.layout == 0 else "X")
+		caption = "Hold LT + %s to start" % _glyph("ign")
 	elif d.state == "cranking":
 		caption = "Starting engine..."
 	elif d.gear == 0:
-		caption = "Shift + E for first" if inp.device < 0 else "LT + %s for first" % ("B" if inp.layout == 0 else "RB")
+		caption = "LT + %s for first  ·  %s for reverse" % [_glyph("up"), _glyph("down")]
 	else:
-		var factor: float = 0.621371 if main.settings.get("mph", false) else 1.0
-		var unit: String = "mph" if main.settings.get("mph", false) else "km/h"
-		var low: int = roundi(d.speed_at_rpm(d.gear, d.idle_rpm) * factor)
-		var high: int = roundi(d.speed_at_rpm(d.gear, d.redline) * factor)
-		var status := "Coupled" if d.clutch_locked else ("Clutch open" if d.engagement == 0.0 else "Slipping")
-		caption = "%s  ·  %d - %d %s in gear %s" % [status, low, high, unit, d.gear_label()]
+		var target := roundi(d.rpm_at_speed(d.gear, car.u) * car.final_drive_mode)
+		if d.clutch_locked:
+			caption = "Clutch locked  |  %d rpm" % roundi(d.rpm())
+		else:
+			var status := "Clutch open" if d.engagement == 0.0 else "Slipping"
+			caption = "%s  |  Match %d rpm" % [status, target] if target > d.idle_rpm else status
 	_panel(Rect2(p - Vector2(18, 22), Vector2(414, 96)), PANEL, TEAL, 8.0)
 	_txt(String(car.spec["name"]), p, 23, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 400.0, 2)
 	var mode_txt := String(car.drive)
@@ -249,18 +457,55 @@ func _pedals(base: Vector2, d: Drivetrain) -> void:
 	var levels := [inp.clutch, inp.brake, inp.throttle]
 	var colors := [Color("69b9ff"), Color("ff704e"), Color("59f6d7")]
 	var labels := ["CLUTCH", "BRAKE", "GAS"]
+	var glyphs := [_glyph("clutch"), _glyph("brake"), _glyph("gas")]
 	_panel(Rect2(base - Vector2(14, 104), Vector2(256, 122)), PANEL, Color(0, 0, 0, 0), 8.0)
+	# Clutch bite coach: pedal 0 = released (grip), 1 = fully pressed (open).
+	var bite := Vector2(d.bite_start() - d.bite_width, d.bite_start())
+	var pedal: float = clampf(float(d.clutch_pedal) if d != null else float(inp.clutch), 0.0, 1.0)
+	var eng: float = clampf(float(d.engagement) if d != null else 0.0, 0.0, 1.0)
 	for i in 3:
 		var pos := base + Vector2(0, -76 + 27 * i)
 		_txt(labels[i], pos, 12, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 100.0, 1)
-		_bar(Rect2(pos + Vector2(66, -5), Vector2(116, 7)), levels[i], colors[i])
+		# compact controller glyph chip between the label and the bar
+		var gw: float = maxf(16.0, font.get_string_size(glyphs[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x + 8.0)
+		var gx: float = pos.x + 72.0 - gw
+		_box(Rect2(gx, pos.y - 9.0, gw, 15.0), Color(colors[i].r, colors[i].g, colors[i].b, 0.20), 4.0)
+		_txt(glyphs[i], Vector2(gx + gw * 0.5, pos.y - 2.0), 10, Color(colors[i].r, colors[i].g, colors[i].b, 0.95), HORIZONTAL_ALIGNMENT_CENTER, 40.0, 0)
+		if i == 0:
+			# --- clutch track: softly shaded bite zone + live pedal/engagement marker
+			var tr := Rect2(pos + Vector2(76, -10), Vector2(110, 14))
+			_box(tr, Color(1, 1, 1, 0.11), 4.0)
+			if pedal > 0.005:
+				var fw: float = maxf(3.0, tr.size.x * pedal - 2.0)
+				_box(Rect2(tr.position.x + 1.5, tr.position.y + 1.5, fw, tr.size.y - 3.0), Color(0.41, 0.73, 1.0, 0.62), 3.0)
+			var zx: float = tr.position.x + tr.size.x * bite.x
+			var zw: float = maxf(tr.size.x * (bite.y - bite.x), 4.0)
+			_box(Rect2(zx, tr.position.y + 2.0, zw, tr.size.y - 4.0), Color(AMBER.r, AMBER.g, AMBER.b, 0.26), 3.0, Color(AMBER.r, AMBER.g, AMBER.b, 0.62), 1)
+			draw_line(Vector2(zx, tr.position.y - 2.0), Vector2(zx, tr.position.y + tr.size.y + 2.0), Color(AMBER.r, AMBER.g, AMBER.b, 0.75), 1.5, true)
+			draw_line(Vector2(zx + zw, tr.position.y - 2.0), Vector2(zx + zw, tr.position.y + tr.size.y + 2.0), Color(AMBER.r, AMBER.g, AMBER.b, 0.75), 1.5, true)
+			if bool(main.settings.get("bite_marker", false)):
+				# optional stronger outline around the bite zone (existing setting)
+				draw_rect(Rect2(Vector2(zx, tr.position.y - 3.0), Vector2(zw, tr.size.y + 6.0)), Color("ffc045be"), false, 2.0)
+			var mcol: Color = Color("9fd2ff")
+			if pedal > bite.x and pedal < bite.y:
+				mcol = Color("ffd27a")
+			elif pedal <= bite.x:
+				mcol = Color("7dffb0")
+			var mx: float = clampf(tr.position.x + tr.size.x * pedal, tr.position.x + 2.0, tr.position.x + tr.size.x - 2.0)
+			draw_line(Vector2(mx, tr.position.y - 4.0), Vector2(mx, tr.position.y + tr.size.y + 4.0), Color(0.02, 0.04, 0.07, 0.85), 4.0, true)
+			draw_line(Vector2(mx, tr.position.y - 4.0), Vector2(mx, tr.position.y + tr.size.y + 4.0), mcol, 2.0, true)
+			# grip micro-bar: green = locked, amber = slipping, empty = clutch open
+			var gr := Rect2(tr.position.x, tr.position.y + tr.size.y + 3.0, tr.size.x, 3.0)
+			_box(gr, Color(1, 1, 1, 0.12), 1.5)
+			if eng > 0.01:
+				var gcol: Color = OK if eng > 0.97 else AMBER
+				_box(Rect2(gr.position.x, gr.position.y, maxf(2.0, gr.size.x * eng), gr.size.y), Color(gcol.r, gcol.g, gcol.b, 0.90), 1.5)
+		else:
+			_bar(Rect2(pos + Vector2(76, -5), Vector2(110, 7)), levels[i], colors[i])
 		_txt("%d%%" % roundi(levels[i] * 100.0), pos + Vector2(228, 0), 12, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, 80.0, 0)
-		if i == 0 and main.settings.get("bite_marker", false):
-			var zone := pos + Vector2(66 + 116 * (d.bite - d.bite_width * 0.5), -8)
-			draw_rect(Rect2(zone, Vector2(116 * d.bite_width, 13)), Color("ffc045be"), false, 2.0)
 	if d.clutch_heat > 0.5:
 		var hot: float = clampf((d.clutch_heat - 0.5) / 0.6, 0.0, 1.0)
-		_bar(Rect2(base + Vector2(66, 9), Vector2(116, 4)), hot, RED if hot > 0.35 else AMBER)
+		_bar(Rect2(base + Vector2(76, 9), Vector2(110, 4)), hot, RED if hot > 0.35 else AMBER)
 		if hot > 0.35:
 			_txt("CLUTCH HOT", base + Vector2(0, 4), 11, RED, HORIZONTAL_ALIGNMENT_LEFT, 100.0, 1)
 
@@ -397,7 +642,7 @@ func _warnings(cx: Vector2, car: CarSim, d: Drivetrain) -> void:
 	if d.state == "stalled" and (inp.device < 0 or fmod(_frame_t, 1.0) < 0.7):
 		_txt("STALLED", Vector2(c.x, y), 52, RED, HORIZONTAL_ALIGNMENT_CENTER, 600.0, 5)
 		y += 44.0
-		_txt("Clutch in, then start the engine  —  or bump start by releasing the clutch while rolling", Vector2(c.x, y), 17, Color(1, 1, 1, 0.88), HORIZONTAL_ALIGNMENT_CENTER, 1000.0, 2)
+		_txt("Hold LT + %s to restart  —  or bump start by releasing the clutch while rolling" % _glyph("ign"), Vector2(c.x, y), 17, Color(1, 1, 1, 0.88), HORIZONTAL_ALIGNMENT_CENTER, 1000.0, 2)
 		y += 34.0
 	if car.water > 0.25 and car.dt.state == "running":
 		_txt("WATER", Vector2(c.x, y), 22, Color("69b9ff"), HORIZONTAL_ALIGNMENT_CENTER, 300.0, 2)

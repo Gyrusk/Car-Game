@@ -21,6 +21,20 @@ func tap(code: Key, at: int) -> void:
 		key(code, false)
 
 func _init() -> void:
+	# Holding hazards must never also select neutral.
+	for duration in [8, 90]:
+		var combo := {}
+		var taps := 0
+		var holds := 0
+		for i in duration + 2:
+			var mask := InputMgr.hold_combo_step(combo, i < duration, 1.0 / 120.0, InputMgr.DPAD_HOLD_TIME, true)
+			if mask & InputMgr.COMBO_PRIMARY:
+				taps += 1
+			if mask & InputMgr.COMBO_HOLD:
+				holds += 1
+		if taps + holds != 1 or (duration == 90) != (holds == 1):
+			push_error("FAIL: tap and hold actions must be exclusive")
+			failed = true
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 
@@ -52,5 +66,5 @@ func _process(_dt: float) -> bool:
 			push_error("FAIL: keyboard flow did not result in a moving car in first gear")
 			failed = true
 		print("INPUT TEST: ", "FAILED" if failed else "ALL PASSED")
-		return true
+		quit(1 if failed else 0)
 	return false

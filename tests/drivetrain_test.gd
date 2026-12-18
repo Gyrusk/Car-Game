@@ -50,12 +50,45 @@ func new_car(idx: int) -> CarSim:
 	return c
 
 
+# Check the real trigger curves through the chassis, tyres and driveline.
+# Ease LT out over two seconds, then keep RT steady for two more.
+func controller_launch(idx: int, gear: int, rt: float) -> void:
+	var c := new_car(idx)
+	c.dt.state = "running"
+	c.dt.engine_w = c.dt.idle_rpm / c.dt.TO_RPM
+	c.in_clutch = 1.0
+	c.dt.set_clutch(c.in_clutch)
+	var tag := "%s gear %d RT %.0f%%" % [c.spec.name, gear, rt * 100.0]
+	check(c.dt.shift_to(gear, true, c.u), tag + " shift")
+	var peak := 0.0
+	var jump := 0.0
+	var slipping_until := 0.0
+	for i in 480:
+		var t := i * DT
+		var lt := maxf(0.0, 1.0 - t / 2.0)
+		var prev := c.ax
+		c.in_clutch = lerpf(c.in_clutch, InputMgr.map_trigger_clutch(lt), DT * 40.0)
+		c.in_throttle = InputMgr.map_trigger_throttle(rt)
+		c.physics_step(DT)
+		if not c.dt.clutch_locked:
+			slipping_until = t
+		peak = maxf(peak, absf(c.ax))
+		jump = maxf(jump, absf(c.ax - prev))
+	check(c.dt.stalls == 0 and c.dt.state == "running" and c.u * gear > 1.0, tag + " clean launch")
+	check(slipping_until < 2.5 and absf(c.dt.slip_rpm) < 20.0, tag + " locks after take-up")
+	check(peak < 4.5 and jump < 0.35, tag + " smooth acceleration %.2f step %.2f" % [peak, jump])
+	c.free()
+
+
 func _init() -> void:
 	world = StubWorld.new()
 	root.add_child(world)
 	# ---------------- per-car core behaviours
 	for idx in CarData.all().size():
 		var s: Dictionary = CarData.all()[idx]
+		for rt in [0.10, 0.15, 0.25, 0.35]:
+			controller_launch(idx, 1, rt)
+			controller_launch(idx, -1, rt)
 		var c := new_car(idx)
 		start(c)
 		sim(c, 3.5, 0.0, 1.0)
@@ -116,24 +149,19 @@ func _init() -> void:
 		check(c.dt.state == "stalled", "%s 3rd-gear start should stall" % s.name)
 		c.queue_free()
 
-		# Diesels tolerate a deeper low-rpm dip than petrols before the hard stall
-		# cutoff: at 0.84x idle in 2nd petrol is already stalled while a diesel
-		# is still running (and lugging).
+		# Recover from lugging by opening the clutch before the stall.
 		c = new_car(idx)
 		start(c)
 		c.dt.gear = 2
-		var v84: float = c.dt.speed_at_rpm(2, c.dt.idle_rpm * 0.84) / 3.6
-		c.u = v84
+		c.u = (c.dt.stall_speed_kmh(2) + 0.6) / 3.6
 		for j in 4:
 			c.omega[j] = c.u / c.R
-		c.dt.wheel_w = c.u / c.R
-		c.dt.engine_w = c.dt.ratio() * (c.u / c.R)
-		c.dt.set_clutch(0.0)
+		c.dt.engine_w = c.dt.ratio() * c.u / c.R
 		sim(c, 0.15, 0.0, 0.0)
-		if s["diesel"]:
-			check(c.dt.state == "running" and c.dt.lug > 0.5, "%s diesel should still lug at 0.84x idle in 2nd (state %s lug %.2f)" % [s.name, c.dt.state, c.dt.lug])
-		else:
-			check(c.dt.state == "stalled", "%s petrol should stall below 0.86x idle in 2nd (state %s)" % [s.name, c.dt.state])
+		check(c.dt.state == "running" and c.dt.lug > 0.5, s.name + " lugs above second gear floor")
+		sim(c, 1.0, 0.0, 1.0, 0.8)
+		check(c.dt.state == "running" and c.dt.lug == 0.0 and absf(c.dt.rpm() - c.dt.idle_rpm) < 50.0,
+			s.name + " clutch-in recovers idle")
 		c.queue_free()
 
 		# 4th gear closed-throttle coast-down from 30 km/h: must lug and stall, and
@@ -160,6 +188,7 @@ func _init() -> void:
 				stalled_at = i * DT
 				break
 		check(stalled_at >= 0.0 and peak_lug > 0.5, "%s should lug and stall coasting in 4th from 30 km/h (%.2fs lug %.2f)" % [s.name, stalled_at, peak_lug])
+		check(c.speed_kmh() >= 25.0 and c.speed_kmh() <= 30.0, s.name + " fourth coast-down range")
 		var stalls_before: int = c.dt.stalls
 		for i in int(1.5 / DT):
 			c.in_throttle = 0.0
@@ -296,16 +325,18 @@ func _init() -> void:
 	c.queue_free()
 
 	# ---------------- clutch heat: slipping against a wall of inertia heats and fades capacity
-	c = new_car(4) # Dune diesel, torquey
+	c = new_car(5) # Dune diesel
 	start(c)
 	c.dt.gear = 1
 	c.in_throttle = 0.9
-	c.in_clutch = c.dt.bite - c.dt.bite_width * 0.15
+	c.in_clutch = c.dt.bite
+	c.dt.set_clutch(c.in_clutch)
+	var cold_capacity := c.dt._clutch_capacity_now()
 	c.in_brake = 1.0
 	for i in 120 * 7:
 		c.physics_step(DT)
 	check(c.dt.clutch_heat > 0.35, "clutch slip heats clutch (heat %.2f)" % c.dt.clutch_heat)
-	check(c.dt._clutch_capacity_now() < c.dt.max_clutch * 0.95 or c.dt.clutch_wear > 0.0, "hot clutch fades/wears")
+	check(c.dt._clutch_capacity_now() < cold_capacity * 0.95, "hot clutch fades/wears")
 	c.queue_free()
 
 	# ---------------- restart after stall

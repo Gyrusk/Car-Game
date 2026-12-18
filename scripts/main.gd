@@ -329,11 +329,11 @@ func _on_event(e: String) -> void:
 		"stall":
 			haptics.add_pulse(0.5, 1.0, 0.45)
 			audio.clunk()
-			hud.message("Stalled! Not enough revs for that gear / clutch released too fast", Color(1.0, 0.45, 0.35), 3.5)
+			hud.message("Stalled! Too few revs for that gear / LT released too fast", Color(1.0, 0.45, 0.35), 3.5)
 		"grind":
 			haptics.add_pulse(1.0, 0.85, 0.45, 22.0)
 			audio.grind()
-			hud.message("GRRRIND! Press the clutch (L2) all the way before shifting", Color(1.0, 0.6, 0.2))
+			hud.message("GRRRIND! Pull LT all the way in before shifting", Color(1.0, 0.6, 0.2))
 		"grind_rev":
 			haptics.add_pulse(1.0, 0.85, 0.45, 22.0)
 			audio.grind()
@@ -350,7 +350,7 @@ func _on_event(e: String) -> void:
 			haptics.add_pulse(0.4, 0.8, 0.3)
 			hud.message("BUMP START!", Color(0.5, 1.0, 0.6))
 		"need_clutch":
-			hud.message("Press the clutch (L2) or select neutral to start the engine", Color(1.0, 0.85, 0.4))
+			hud.message("Hold LT or select neutral (D-pad Down) to start the engine", Color(1.0, 0.85, 0.4))
 		"off":
 			hud.message("Engine off", Color(0.8, 0.8, 0.8), 1.5)
 		"pop":
@@ -359,7 +359,7 @@ func _on_event(e: String) -> void:
 		"flood":
 			haptics.add_pulse(0.6, 1.0, 0.6)
 			audio.clunk()
-			hud.message("HYDROLOCK! You drowned the engine in the lake. Press R to reset.", Color(0.4, 0.7, 1.0), 4.5)
+			hud.message("HYDROLOCK! You drowned the engine in the lake. Tap Back / View to reset.", Color(0.4, 0.7, 1.0), 4.5)
 		"crank_fail":
 			hud.message("Engine didn't catch - clutch in and try again", Color(1.0, 0.6, 0.3))
 

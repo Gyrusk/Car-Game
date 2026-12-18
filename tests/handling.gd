@@ -41,7 +41,9 @@ func _init() -> void:
 					stalled_speed = c.speed_kmh()
 					break
 			print("%-22s gear %d brake w/o clutch -> %s at %.1f km/h" % [spec.name, gear, c.dt.state, c.speed_kmh()])
-			check(c.dt.state == "stalled" and c.speed_kmh() > 8.0, "%s stalls when braking to a stop in gear %d" % [spec.name, gear])
+			if gear == 4:
+				check(stalled_speed >= 25.0 and stalled_speed <= 30.0, spec.name + " fourth braking stall range")
+			check(c.dt.state == "stalled" and absf(stalled_speed - c.dt.stall_speed_kmh(gear)) < 2.5, "%s stalls when braking to a stop in gear %d" % [spec.name, gear])
 		# ---------- ABS braking from 90 km/h on dry and wet
 		var stops := {}
 		for wet in [0.0, 1.0]:

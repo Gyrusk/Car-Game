@@ -13,7 +13,9 @@ extends RefCounted
 ##  - idle_assist: idle governor / launch assist torque budget (fraction of peak torque)
 ##  - turbo: optional dictionary {threshold, full, authority, lag_up, lag_down}
 ##  - clutch_mult: max clutch torque = peak torque * clutch_mult
-##  - bite / bite_width: clutch pedal (0 released .. 1 pressed) friction zone
+##  - bite / bite_width: clutch pedal (0 released .. 1 pressed) friction zone.
+##    All cars use a wide progressive zone (0.50 +/- 0.20 -> pedal 0.70..0.30)
+##    so analog LT release gives a generous, smooth slip window.
 ##  - efficiency: drivetrain efficiency
 ##  - fourwd: optional {low, modes} for selectable 4x4 (base drive is RWD)
 ##
@@ -42,7 +44,7 @@ const SPECS := [
 		"friction": [2.6, 0.0055], "throttle_tau": 0.055, "accessories": 1.0, "ac_torque": 1.1,
 		"torque": [[0, 0], [500, 30], [850, 46], [1200, 58], [2000, 75], [3400, 90], [4500, 88], [5600, 86], [6250, 72], [6900, 40]],
 		"gears": [3.545, 1.905, 1.28, 0.914, 0.757], "reverse": 3.272, "final": 4.389,
-		"bite": 0.50, "bite_width": 0.22, "clutch_mult": 1.65, "efficiency": 0.905,
+		"bite": 0.50, "bite_width": 0.40, "clutch_mult": 1.65, "efficiency": 0.905,
 		"sus": {"spring_f": 12800.0, "spring_r": 7100.0, "damp_f": 1050.0, "damp_r": 850.0, "travel_f": 0.13, "travel_r": 0.12, "arb_f": 5000.0, "arb_r": 2500.0},
 		"wheel_radius": 0.273, "tyre_width": 155, "wheel_inertia": 0.72, "mu": 0.90,
 		"cda": 0.62, "brake_g": 0.90, "brake_bias": 0.66, "handbrake_g": 0.30,
@@ -70,7 +72,7 @@ const SPECS := [
 		"friction": [3.0, 0.0060], "throttle_tau": 0.05, "accessories": 1.2, "ac_torque": 1.2,
 		"torque": [[0, 0], [500, 40], [900, 62], [1200, 76], [2000, 92], [3200, 104], [4300, 112], [5200, 108], [5700, 101], [6300, 86], [7100, 45]],
 		"gears": [3.545, 1.905, 1.28, 0.914, 0.757], "reverse": 3.272, "final": 4.20,
-		"bite": 0.48, "bite_width": 0.20, "clutch_mult": 1.6, "efficiency": 0.90,
+		"bite": 0.50, "bite_width": 0.40, "clutch_mult": 1.6, "efficiency": 0.90,
 		"sus": {"spring_f": 17800.0, "spring_r": 10200.0, "damp_f": 1400.0, "damp_r": 1080.0, "travel_f": 0.14, "travel_r": 0.13, "arb_f": 9000.0, "arb_r": 4500.0},
 		"wheel_radius": 0.311, "tyre_width": 185, "wheel_inertia": 1.0, "mu": 1.00,
 		"cda": 0.65, "brake_g": 1.02, "brake_bias": 0.66, "handbrake_g": 0.32,
@@ -98,7 +100,7 @@ const SPECS := [
 		"friction": [3.0, 0.0060], "throttle_tau": 0.06, "accessories": 1.2, "ac_torque": 1.3,
 		"torque": [[0, 0], [500, 42], [900, 64], [1200, 78], [2000, 94], [3100, 106], [4200, 114.7], [5200, 111], [6000, 103], [6500, 90], [7300, 48]],
 		"gears": [3.545, 1.905, 1.217, 0.918, 0.756], "reverse": 3.636, "final": 4.056,
-		"bite": 0.52, "bite_width": 0.20, "clutch_mult": 1.6, "efficiency": 0.90,
+		"bite": 0.50, "bite_width": 0.40, "clutch_mult": 1.6, "efficiency": 0.90,
 		"sus": {"spring_f": 18400.0, "spring_r": 10500.0, "damp_f": 1500.0, "damp_r": 1150.0, "travel_f": 0.14, "travel_r": 0.13, "arb_f": 10000.0, "arb_r": 5000.0},
 		"wheel_radius": 0.310, "tyre_width": 195, "wheel_inertia": 1.05, "mu": 1.00,
 		"cda": 0.67, "brake_g": 1.02, "brake_bias": 0.66, "handbrake_g": 0.32,
@@ -126,7 +128,7 @@ const SPECS := [
 		"friction": [4.0, 0.0070], "throttle_tau": 0.065, "accessories": 1.4, "ac_torque": 1.5,
 		"torque": [[0, 0], [500, 44], [800, 65], [1200, 87], [2000, 112], [3100, 128], [4400, 136.8], [5300, 131], [6000, 120.6], [6500, 103], [7300, 50]],
 		"gears": [3.545, 1.904, 1.28, 0.966, 0.757], "reverse": 3.272, "final": 4.353,
-		"bite": 0.53, "bite_width": 0.20, "clutch_mult": 1.62, "efficiency": 0.90,
+		"bite": 0.50, "bite_width": 0.40, "clutch_mult": 1.62, "efficiency": 0.90,
 		"sus": {"spring_f": 20100.0, "spring_r": 12000.0, "damp_f": 1600.0, "damp_r": 1250.0, "travel_f": 0.16, "travel_r": 0.15, "arb_f": 11000.0, "arb_r": 5500.0},
 		"wheel_radius": 0.332, "tyre_width": 215, "wheel_inertia": 1.25, "mu": 1.00,
 		"cda": 0.74, "brake_g": 1.03, "brake_bias": 0.65, "handbrake_g": 0.33,
@@ -154,7 +156,7 @@ const SPECS := [
 		"friction": [8.0, 0.0120], "throttle_tau": 0.09, "accessories": 1.8, "ac_torque": 1.8,
 		"torque": [[0, 0], [500, 95], [750, 130], [1000, 165], [1500, 215], [2000, 240], [2500, 250], [2750, 250], [3200, 238], [4000, 204], [4600, 160], [5200, 70]],
 		"gears": [3.769, 2.036, 1.292, 0.909, 0.737, 0.600], "reverse": 3.636, "final": 3.583,
-		"bite": 0.55, "bite_width": 0.26, "clutch_mult": 1.55, "efficiency": 0.89,
+		"bite": 0.50, "bite_width": 0.40, "clutch_mult": 1.55, "efficiency": 0.89,
 		"sus": {"spring_f": 25000.0, "spring_r": 14300.0, "damp_f": 1900.0, "damp_r": 1450.0, "travel_f": 0.17, "travel_r": 0.16, "arb_f": 14000.0, "arb_r": 7000.0},
 		"wheel_radius": 0.345, "tyre_width": 215, "wheel_inertia": 1.35, "mu": 1.02,
 		"cda": 0.75, "brake_g": 1.05, "brake_bias": 0.65, "handbrake_g": 0.33,
@@ -183,7 +185,7 @@ const SPECS := [
 		"friction": [8.0, 0.0120], "throttle_tau": 0.095, "accessories": 1.8, "ac_torque": 1.9,
 		"torque": [[0, 0], [500, 90], [780, 135], [1050, 180], [1300, 225], [1600, 290], [2000, 300], [2800, 300], [3300, 276], [3750, 244], [4300, 185], [4900, 70]],
 		"gears": [4.15, 2.36, 1.53, 1.15, 1.0, 0.79], "reverse": 3.84, "final": 4.30,
-		"bite": 0.56, "bite_width": 0.25, "clutch_mult": 1.60, "efficiency": 0.88,
+		"bite": 0.50, "bite_width": 0.40, "clutch_mult": 1.60, "efficiency": 0.88,
 		"sus": {"spring_f": 29000.0, "spring_r": 21300.0, "damp_f": 2200.0, "damp_r": 1900.0, "travel_f": 0.20, "travel_r": 0.20, "arb_f": 12000.0, "arb_r": 8000.0},
 		"wheel_radius": 0.394, "tyre_width": 255, "wheel_inertia": 1.7, "mu": 0.92,
 		"cda": 1.15, "brake_g": 0.92, "brake_bias": 0.64, "handbrake_g": 0.36,
@@ -212,7 +214,7 @@ const SPECS := [
 		"friction": [9.0, 0.0130], "throttle_tau": 0.095, "accessories": 2.0, "ac_torque": 2.0,
 		"torque": [[0, 0], [500, 110], [800, 170], [1100, 230], [1400, 290], [1750, 370], [2000, 400], [3000, 400], [3500, 352], [4000, 290], [4500, 190], [5000, 80]],
 		"gears": [4.739, 2.634, 1.723, 1.237, 1.0, 0.815], "reverse": 3.84, "final": 3.538,
-		"bite": 0.55, "bite_width": 0.26, "clutch_mult": 1.55, "efficiency": 0.88,
+		"bite": 0.50, "bite_width": 0.40, "clutch_mult": 1.55, "efficiency": 0.88,
 		"sus": {"spring_f": 31800.0, "spring_r": 24200.0, "damp_f": 2400.0, "damp_r": 2100.0, "travel_f": 0.20, "travel_r": 0.19, "arb_f": 16000.0, "arb_r": 9000.0},
 		"wheel_radius": 0.372, "tyre_width": 255, "wheel_inertia": 1.85, "mu": 0.98,
 		"cda": 0.83, "brake_g": 0.95, "brake_bias": 0.64, "handbrake_g": 0.35,
@@ -241,7 +243,7 @@ const SPECS := [
 		"friction": [9.0, 0.0130], "throttle_tau": 0.09, "accessories": 2.0, "ac_torque": 2.2,
 		"torque": [[0, 0], [500, 130], [800, 200], [1100, 270], [1400, 340], [1600, 405], [2000, 420], [2600, 420], [3000, 418], [3400, 421], [3600, 390], [3800, 340], [4300, 260], [4800, 170], [5200, 80]],
 		"gears": [3.83, 2.062, 1.436, 1.0, 0.838, 0.716], "reverse": 3.83, "final": 3.909,
-		"bite": 0.54, "bite_width": 0.26, "clutch_mult": 1.55, "efficiency": 0.87,
+		"bite": 0.50, "bite_width": 0.40, "clutch_mult": 1.55, "efficiency": 0.87,
 		"sus": {"spring_f": 34900.0, "spring_r": 27700.0, "damp_f": 2600.0, "damp_r": 2350.0, "travel_f": 0.20, "travel_r": 0.19, "arb_f": 18000.0, "arb_r": 10000.0},
 		"wheel_radius": 0.388, "tyre_width": 265, "wheel_inertia": 2.0, "mu": 1.00,
 		"cda": 0.84, "brake_g": 0.95, "brake_bias": 0.64, "handbrake_g": 0.35,
