@@ -197,7 +197,12 @@ Detail shots: [rear 3/4](docs/gallery/car_saffron_120_rear34.jpg),
 ### Try the manual gearbox
 
 With the default controller layout, select **Drive**, hold **LT**, start with **Y** and
-press **B** for first. Give it about 20% **RT** and ease off **LT** over two seconds.
+press **B** for first. **Launch assist** defaults to **Manual**. Try 35% **RT**, ease **LT** to about
+55%, pause there until you feel the car pull, then ease it out completely.
+In Manual, the pedal directly controls clamp force without extra launch torque or
+a timed clutch hold. The HUD reports slip RPM and transmitted torque. Dumping the
+clutch at idle stalls all eight cars. A stalled car can still coast. Press the clutch
+before attempting a rolling bump start. Select **Assisted** for easier launches.
 The bottom bar shows clutch bite and the recommended shift range. For a slow stop,
 press LT as the engine begins to shudder. After a stall, hold LT and press Y.
 
@@ -226,7 +231,7 @@ slip and load affect the result in the full vehicle simulation.
 | Kalinga 2.2D | 11.3 | 19.4 | 27.1 | 35.3 | 43.6 |
 | Sahyadri 2.8D 4x4 | 11.7 | 19.8 | 27.8 | 36.1 | 44.1 |
 
-The full chassis tests exercise 64 launches across the fleet using simulated controller
+The full chassis tests cover 24 manual launch and stall cases at 15% payload, plus 64 assisted launches across the fleet using simulated controller
 triggers at 10%, 15%, 25% and 35% RT in first and reverse. They check for stalls, forward
 or reverse motion, acceleration spikes and clutch lockup. The braking test uses 30% brake
 on the game map and records fourth-gear stalls between 25.8 and 27.3 km/h.
@@ -366,8 +371,7 @@ stay resolved at 1080p, and all path/ground geometry is MultiMesh- or chunk-batc
 
 ## Performance Benchmarks
 
-Godot 4.8 stable, Vulkan Forward+, NVIDIA GeForce RTX 4060 Laptop GPU. The current car
-rendering pass was tested in fullscreen 1920 x 1080, Ultra, daylight, VSync off. Each
+Godot 4.8 stable, Vulkan Forward+, NVIDIA GeForce RTX 4060 Laptop GPU. The car rendering pass before the clear-day fog optimisation was tested in fullscreen 1920 x 1080, Ultra, daylight, VSync off. Each
 run follows the Aro K10 on a scripted city route with active traffic and pedestrians.
 The benchmark skips 90 warm-up frames and records 1,080 frames. Memory and draw counts
 are end-of-run samples. These figures cover the daytime route only.

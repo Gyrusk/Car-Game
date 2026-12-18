@@ -80,12 +80,40 @@ func controller_launch(idx: int, gear: int, rt: float) -> void:
 	c.free()
 
 
+# Real manual mode with the default payload and trigger filtering.
+func manual_launch(idx: int, gear: int, feather: bool) -> void:
+	var c := new_car(idx)
+	c.set_load(0.15)
+	c.dt.launch_assist = false
+	c.dt.state = "running"
+	c.dt.engine_w = c.dt.idle_rpm / c.dt.TO_RPM
+	c.dt.gear = gear
+	c.in_clutch = 1.0
+	for i in 420:
+		var t := i * DT
+		var lt := 0.0
+		if feather:
+			lt = maxf(0.55, 1.0 - t * 0.7) - maxf(t - 2.0, 0.0) * 0.55
+		c.in_clutch = lerpf(c.in_clutch, InputMgr.map_trigger_clutch(maxf(0, lt)), DT * 40.0)
+		c.in_throttle = InputMgr.map_trigger_throttle(0.35 if feather else 0.0)
+		c.physics_step(DT)
+	var tag := "%s manual gear %d" % [c.spec.name, gear]
+	if feather and gear == 1:
+		check(c.dt.state == "running" and c.u > 1.0 and c.dt.clutch_locked, tag + " feathered launch")
+	else:
+		check(c.dt.state == "stalled" and c.dt.stalls == 1, tag + " must stall")
+	c.free()
+
+
 func _init() -> void:
 	world = StubWorld.new()
 	root.add_child(world)
 	# ---------------- per-car core behaviours
 	for idx in CarData.all().size():
 		var s: Dictionary = CarData.all()[idx]
+		manual_launch(idx, 1, false)
+		manual_launch(idx, 1, true)
+		manual_launch(idx, 4, true)
 		for rt in [0.10, 0.15, 0.25, 0.35]:
 			controller_launch(idx, 1, rt)
 			controller_launch(idx, -1, rt)

@@ -28,7 +28,7 @@ var fx: Effects
 var _was_night := false
 var cars: Array = CarData.all()
 var settings := {
-	"car": 0, "need_clutch": true, "bite_marker": false, "rumble": 1.0, "steer": 1.0,
+	"car": 0, "need_clutch": true, "launch_assist": false, "bite_marker": false, "rumble": 1.0, "steer": 1.0,
 	"mph": false, "cam": 0, "layout": 0, "time": 0, "weather": 0, "gfx": 0,
 	"paint": {}, "load": 0.15, "ac": true, "seat": 2, "fov": 2, "hud": 0, "odo": 0.0,
 }
@@ -110,6 +110,7 @@ func apply_settings() -> void:
 	atmo.apply_quality(int(settings["gfx"]))
 	if car != null:
 		car.steer_sens = float(settings["steer"])
+		car.dt.launch_assist = settings["launch_assist"]
 		car.ac_on = bool(settings.get("ac", true))
 		car.set_load(float(settings.get("load", 0.15)))
 		_apply_paint()
@@ -162,6 +163,7 @@ func spawn_car(idx: int, pos: Vector2, heading: float) -> void:
 	var spec: Dictionary = cars[idx]
 	car = CarSim.new()
 	car.setup(spec, world)
+	car.dt.launch_assist = settings["launch_assist"]
 	add_child(car)
 	car.place(pos.x, pos.y, heading)
 	car.steer_sens = float(settings["steer"])

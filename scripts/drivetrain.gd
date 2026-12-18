@@ -100,6 +100,9 @@ var engagement := 1.0
 var fuel_cut := false
 var slip_rpm := 0.0
 var clutch_locked := false
+# Standalone launch drills use assisted starts. The game sets this explicitly.
+var launch_assist := true
+var _bump_armed := true
 var tire_slipping := false
 var lug := 0.0
 var shudder := 0.0
@@ -470,7 +473,7 @@ func _combustion_torque(dt: float) -> float:
 	# throttle, zero at closed throttle, fades with clutch slip, road speed and
 	# engine rpm so the handoff into lock is smooth.
 	var launch_thr := 0.0
-	if not clutch_locked and (gear == 1 or gear == 2 or gear == -1) and engagement > 0.01:
+	if launch_assist and not clutch_locked and (gear == 1 or gear == 2 or gear == -1) and engagement > 0.01:
 		var driving_slip := (engine_w - ratio() * _low_mult * _ref_wheel_w) * TO_RPM
 		var slipping := smoothstep(LAUNCH_SLIP_LO, LAUNCH_SLIP_HI, driving_slip)
 		var pedal := clampf(throttle, 0.0, 1.0)
@@ -540,6 +543,13 @@ func low_rpm_factor(r: float) -> float:
 func _governor_scale() -> float:
 	if gear == 0:
 		return 1.0
+	if not launch_assist:
+		# Once torque is transmitted, idle control cannot hold a tall
+		# gear up. Keep limited idle creep in first and reverse.
+		var authority := 0.0
+		if absi(gear) == 1:
+			authority = 0.90 if diesel else 0.72
+		return lerpf(1.0, authority, 1.0 if clutch_locked else smoothstep(0.2, 0.85, engagement))
 	var gear_auth := 1.0 # 1st and reverse: full idle-creep help
 	if gear == 2:
 		gear_auth = 0.30
@@ -560,6 +570,8 @@ func _update_lug_and_stall(dt: float) -> void:
 	var coupled := 0.0
 	if gear != 0:
 		coupled = smoothstep(0.55, 0.95, engagement) * (1.0 - smoothstep(30.0, 180.0, absf(slip_rpm)))
+	if not launch_assist and clutch_locked:
+		coupled = 1.0
 	if state == "running":
 		var span := LUG_LOAD_SPAN_DIESEL if diesel else LUG_LOAD_SPAN_PETROL
 		var strain := clampf(maxf(load_fraction, throttle * coupled), 0.0, 1.0)
@@ -588,6 +600,7 @@ func _update_lug_and_stall(dt: float) -> void:
 				events.append("stall")
 				_cutoff_timer = 0.0
 				_bump_cooldown = BUMP_COOLDOWN
+				_bump_armed = false
 				return
 		else:
 			_cutoff_timer = maxf(0.0, _cutoff_timer - dt * STALL_RECOVER)
@@ -596,7 +609,9 @@ func _update_lug_and_stall(dt: float) -> void:
 		lug = 0.0
 		shudder = 0.0
 		# bump start: rolling in gear with the clutch out spins the engine back to life
-		if state == "stalled" and _bump_cooldown <= 0.0 and gear != 0 and engagement > 0.6:
+		if engagement < 0.08:
+			_bump_armed = true
+		if state == "stalled" and _bump_armed and _bump_cooldown <= 0.0 and gear != 0 and engagement > 0.6:
 			var restart_rpm := maxf(maxf(idle_rpm * 0.95, stall_rpm + 260.0), _gear_cutoff_rpm(gear) * 1.06)
 			var dragged_rpm := absf(_ref_wheel_w) * absf(ratio() * _low_mult) * TO_RPM
 			var road_speed := absf(_ref_wheel_w) * float(spec["wheel_radius"])
@@ -627,7 +642,7 @@ func _update_lug_and_stall(dt: float) -> void:
 ## Only a feathered start qualifies. A dump, hill hold against the brakes,
 ## or starting in a tall gear must still pull the engine down to a stall.
 func _launch_capacity(dt: float, net_torque: float, shaft_w: float, capacity: float) -> float:
-	if absi(gear) != 1 or state != "running" or engagement <= 0.01:
+	if not launch_assist or absi(gear) != 1 or state != "running" or engagement <= 0.01:
 		_bite_time = 0.0
 		_release_time = 0.0
 		return capacity

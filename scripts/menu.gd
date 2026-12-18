@@ -15,7 +15,7 @@ var sel := 0
 var car_sel := 0
 var show_help := false
 var first := true
-var items := ["resume", "car", "paint", "load", "ac", "time", "weather", "gfx", "layout", "clutch", "bite", "rumble", "steer", "units", "camera", "seat", "fov", "hud", "reset", "help", "quit"]
+var items := ["resume", "car", "paint", "load", "ac", "time", "weather", "gfx", "layout", "clutch", "launch_assist", "bite", "rumble", "steer", "units", "camera", "seat", "fov", "hud", "reset", "help", "quit"]
 var _mouse_down := false
 var _last_mouse := Vector2.ZERO
 var _lx := 28.0
@@ -23,7 +23,23 @@ var _lw := 606.0
 var _cx := 1000.0
 
 
+var _shade: GradientTexture2D
+
+
 func _ready() -> void:
+	var grad := Gradient.new()
+	grad.set_color(0, Color(0.01, 0.03, 0.06, 0.55))
+	grad.set_color(1, Color(0.01, 0.03, 0.06, 0.55))
+	grad.add_point(0.5, Color(0.01, 0.03, 0.06, 0.0))
+	grad.set_offset(0, 0.0)
+	grad.set_offset(1, 1.0)
+	var tex := GradientTexture2D.new()
+	tex.gradient = grad
+	tex.fill_from = Vector2(0, 0)
+	tex.fill_to = Vector2(1, 0)
+	tex.width = 128
+	tex.height = 4
+	_shade = tex
 	font = ThemeDB.fallback_font
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
@@ -110,7 +126,7 @@ func _adjust(it: String, dir: int) -> void:
 		"steer":
 			s["steer"] = clampf(float(s["steer"]) + dir * 0.1, 0.4, 1.6)
 			main.car.steer_sens = float(s["steer"])
-		"clutch", "bite", "units":
+		"clutch", "launch_assist", "bite", "units":
 			_toggle(it)
 		"camera":
 			s["cam"] = (int(s["cam"]) + dir + CAM_NAMES.size()) % CAM_NAMES.size()
@@ -143,6 +159,9 @@ func _toggle(it: String) -> void:
 	match it:
 		"clutch":
 			s["need_clutch"] = not s["need_clutch"]
+		"launch_assist":
+			s[it] = not s[it]
+			main.car.dt.launch_assist = s[it]
 		"bite":
 			s["bite_marker"] = not s["bite_marker"]
 		"units":
@@ -175,7 +194,9 @@ func _label(it: String) -> String:
 		"layout":
 			return "Controller layout:  < %s >" % LAYOUT_NAMES[int(s["layout"])]
 		"clutch":
-			return "Shifting needs clutch:  %s" % ("ON (realistic)" if s["need_clutch"] else "OFF (auto clutch)")
+			return "Shifting needs clutch:  %s" % ("ON (realistic)" if s["need_clutch"] else "OFF (free shifts)")
+		"launch_assist":
+			return "Launch assist    < %s >" % ("Assisted" if s[it] else "Manual")
 		"bite":
 			return "Bite zone marker on clutch bar:  %s" % ("ON" if s["bite_marker"] else "OFF")
 		"rumble":
@@ -247,19 +268,7 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(s, s))
 	var W: float = size.x / s
 	# Lighter vignette so the live 3D car in the centre gap reads clearly.
-	var grad := Gradient.new()
-	grad.set_color(0, Color(0.01, 0.03, 0.06, 0.55))
-	grad.set_color(1, Color(0.01, 0.03, 0.06, 0.55))
-	grad.add_point(0.5, Color(0.01, 0.03, 0.06, 0.0))
-	grad.set_offset(0, 0.0)
-	grad.set_offset(1, 1.0)
-	var tex := GradientTexture2D.new()
-	tex.gradient = grad
-	tex.fill_from = Vector2(0, 0)
-	tex.fill_to = Vector2(1, 0)
-	tex.width = 128
-	tex.height = 4
-	draw_texture_rect(tex, Rect2(0, 0, W, 900), false, Color(1, 1, 1, 0.55))
+	draw_texture_rect(_shade, Rect2(0, 0, W, 900), false, Color(1, 1, 1, 0.55))
 	# ---------------------------------------------------------- left menu panel
 	var lx := _lx
 	var ly := 26.0
@@ -274,7 +283,7 @@ func _draw() -> void:
 	if show_help:
 		_help(lx + 26, ly + 122, lw - 52)
 		return
-	var row_h := 33.5
+	var row_h := 31.8
 	var list_y := ly + 122.0
 	for i in items.size():
 		var on := i == sel
@@ -431,7 +440,7 @@ func _help(x: float, y: float, w: float) -> void:
 		_t(rows[i][1], Vector2(x + 170, ry), 14, Color.WHITE, w - 175.0)
 	var ty := y + rows.size() * 27.0 + 14.0
 	var tips := [
-		"Pulling away: hold LT, tap %s for 1st, a little RT, then release LT slowly through the bite band. Hold it there to creep." % shift_up,
+		"Pulling away: hold LT, tap %s for 1st, 35% RT, pause at 55% LT until moving, then ease LT out." % shift_up,
 		"Speed bands: 1st 0-20 - 2nd 20-30 - 3rd 30-50 - 4th 50-70 - 5th 70-90 - 6th 90+ km/h. The HUD coach marks your band.",
 		"4th below ~30 km/h lugs, shudders and stalls. Shift down with %s before the revs fall too far." % shift_down,
 		"Diesels (Terra, Dune, Kalinga, Sahyadri) crawl strongly at idle. Small petrols need revs and clutch finesse.",

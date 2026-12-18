@@ -113,7 +113,7 @@ func build() -> void:
 	env.fog_sky_affect = 0.05
 	env.fog_sun_scatter = 0.22
 	env.fog_light_energy = 1.0
-	env.volumetric_fog_enabled = true
+	env.volumetric_fog_enabled = false
 	env.volumetric_fog_density = 0.0001
 	env.volumetric_fog_length = 110.0
 	env.volumetric_fog_anisotropy = 0.62
@@ -264,7 +264,7 @@ func apply_quality(q: int) -> void:
 		env.ssil_enabled = false
 		env.ssr_enabled = false
 		env.ssr_max_steps = 56
-		env.volumetric_fog_enabled = quality == 0
+		env.volumetric_fog_enabled = quality == 0 and weather != 0
 		env.glow_enabled = true
 		env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 		env.glow_normalized = true
@@ -420,6 +420,12 @@ func update(delta: float, focus: Vector3, cam_pos: Vector3) -> void:
 	env.fog_height = 0.0
 
 	# --- volumetric fog (Ultra only; subtle light shafts, never a veil) ---
+	# Omit the 3D froxel pass in clear daylight. Hysteresis keeps the
+	# effect from toggling repeatedly during weather transitions.
+	var density := maxf(maxf(ov, fog_w), maxf(rain_w, night))
+	var shafts := quality == 0 and density > (0.04 if env.volumetric_fog_enabled else 0.09)
+	if shafts != env.volumetric_fog_enabled:
+		env.volumetric_fog_enabled = shafts
 	env.volumetric_fog_density = 0.00008 + ov * 0.00115 + rain_w * 0.00120 + fog_w * 0.0085 + night * 0.00018
 	env.volumetric_fog_length = 110.0
 	env.volumetric_fog_albedo = haze.lerp(Color(0.9, 0.92, 0.95), 0.5)

@@ -433,9 +433,9 @@ func _info(car: CarSim, d: Drivetrain) -> void:
 	else:
 		var target := roundi(d.rpm_at_speed(d.gear, car.u) * car.final_drive_mode)
 		if d.clutch_locked:
-			caption = "Clutch locked  |  %d rpm" % roundi(d.rpm())
+			caption = "Locked  |  %d Nm  |  %d rpm" % [roundi(d.clutch_torque), roundi(d.rpm())]
 		else:
-			var status := "Clutch open" if d.engagement == 0.0 else "Slipping"
+			var status := "Clutch open" if d.engagement == 0.0 else "Slip %d rpm  |  %d Nm" % [roundi(absf(d.slip_rpm)), roundi(d.clutch_torque)]
 			caption = "%s  |  Match %d rpm" % [status, target] if target > d.idle_rpm else status
 	_panel(Rect2(p - Vector2(18, 22), Vector2(414, 96)), PANEL, TEAL, 8.0)
 	_txt(String(car.spec["name"]), p, 23, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 400.0, 2)
