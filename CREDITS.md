@@ -309,3 +309,10 @@ All engine, transmission, tyre, wind, rain, horn, crash and ambience sounds are 
 - Runtime UI text uses Godot's bundled fallback font (Open Sans / Noto, SIL OFL). Shop signboards and road signs were rasterized into textures with the locally installed Windows Nirmala UI font using HarfBuzz/FreeType; the font file itself is not redistributed.
 
 - License texts: CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/ · CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+## City driving test sky
+
+The sky shader uses two Poly Haven HDR panoramas under [CC0](https://polyhaven.com/license).
+The game aligns the panoramas with sunlight and blends them with its weather shader.
+
+- [Kloofendal 48d Partly Cloudy Pure Sky](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) covers daylight in `sky_day.hdr`.
+- [Qwantani Dusk 2 Pure Sky](https://polyhaven.com/a/qwantani_dusk_2_puresky) covers twilight in `sky_evening.hdr`.

@@ -9,7 +9,28 @@ ghat road climbing to a hill viewpoint.
 This is an original project. Vehicles carry fictional brands with engineering inspired by real
 Indian-market cars; all third-party assets are CC0 or CC BY 4.0 (see [CREDITS.md](CREDITS.md)).
 
-![City traffic](docs/gallery/city_traffic.jpg)
+![The city driving test](docs/gallery/city_exam.jpg)
+
+## City driving test
+
+Choose **City driving test** just below Free roam. It starts you 262 metres from a
+teal stop box on the market road. Manual starts and clutch shifts are enabled for
+this exercise. Your free-roam settings stay saved.
+
+1. Hold LT, press Y to start, then B for first on the default controller layout.
+   Try 35% RT and pause near 55% LT until the car pulls. Ease LT out completely.
+2. Keep left, shift into second above 20 km/h, then third above 30 km/h. Let the
+   clutch lock in each gear. Stay under 45 km/h. Wait for traffic when needed.
+3. Stop inside the teal box for 1.5 seconds with the engine running. Depress the
+   clutch before RPM falls too low. Use Reset to retry, or select Free roam to leave.
+
+You start with 100 points. A stall costs 15, a missed shift costs 5 and an impact
+costs 20. Speeding or straying more than three metres from the lane centre costs
+five points each second. Pass with 70 or more to record a personal best. Overshooting
+the box, driving off course or missing a required gear ends the attempt. There is no
+time bonus. The test does not grade traffic lights or indicators.
+
+![Garage and vehicle setup](docs/gallery/garage_menu.jpg)
 
 ## Highlights
 
@@ -19,7 +40,7 @@ Indian-market cars; all third-party assets are CC0 or CC BY 4.0 (see [CREDITS.md
 - **Serious manual drivetrain** — torque-curve engine with friction, idle governor, launch assist,
   turbo lag, rev limiter, realistic lugging and high-gear stalling, bump starts, rev-matched
   clutchless shifts, clutch heat/fade/wear, over-rev damage. Driving slowly in 3rd/4th lugs the
-  engine and stalls it; gentle 15–25% throttle launches and reverse launches still work on all
+  engine and stalls it; assisted 15–25% throttle launches and reverse launches still work on all
   eight cars.
 - **4-wheel chassis physics** — independent wheel speeds, combined-slip tyres, Ackermann steering,
   spring/damper/anti-roll suspension with body heave/roll/pitch, load transfer, per-wheel ABS,
@@ -34,7 +55,7 @@ Indian-market cars; all third-party assets are CC0 or CC BY 4.0 (see [CREDITS.md
   weather states (Clear, Cloudy, Light rain, Heavy monsoon, Fog, Thunderstorm) with wet roads,
   rain splashes, lightning, thunder and street/shop lighting at night.
 - **Native 1080p** with temporal antialiasing on Ultra and High. Performance uses FSR 2.2
-  Quality at 0.67x internal scale. ACES tonemapping, 2K VRAM-compressed world textures, a custom 5-octave sky
+  Quality at 0.67x internal scale. ACES tonemapping, 2K VRAM-compressed world textures, photographic day and dusk skies
   with multi-layer billowy clouds, restrained night/wet emissive and specular response, and a
   final-screen post-process (adaptive sharpening, clarity, filmic grade, vignette) below the UI.
 - **Traffic, riders and crowds** — 192 vehicles on left-hand circuits with car-following, corner
@@ -371,6 +392,21 @@ stay resolved at 1080p, and all path/ground geometry is MultiMesh- or chunk-batc
 
 ## Performance Benchmarks
 
+### City driving test release
+
+Godot 4.8, RTX 4060 Laptop GPU, 1920 x 1080 Ultra, VSync disabled. The two final
+daytime runs used the same scripted city path, live traffic and 1,080 measured frames.
+
+| Camera | Average FPS | 1% low FPS | Median ms | p95 ms | p99 ms | VRAM MiB |
+|---|---:|---:|---:|---:|---:|---:|
+| Chase | 93.8 | 69.4 | 10.67 | 13.22 | 13.82 | 2009 |
+| Cockpit | 85.5 | 58.9 | 11.74 | 14.85 | 15.53 | 2026 |
+
+Results vary. A separate development run before traffic smoothing recorded 75.8 FPS
+and a 22.1 FPS 1% low. The route does not cover all weather or first-use shader stalls.
+
+### Previous vehicle rendering build
+
 Godot 4.8 stable, Vulkan Forward+, NVIDIA GeForce RTX 4060 Laptop GPU. The car rendering pass before the clear-day fog optimisation was tested in fullscreen 1920 x 1080, Ultra, daylight, VSync off. Each
 run follows the Aro K10 on a scripted city route with active traffic and pedestrians.
 The benchmark skips 90 warm-up frames and records 1,080 frames. Memory and draw counts
@@ -443,6 +479,7 @@ godot --path . --resolution 1920x1080 -s tests/gallery.gd
 |---|---|---|
 | `gears.gd` | Gentle launches, high-gear stalls, gearing, speed/RPM formula, tractive force, 21 km/h uphill load, idle crawl | Pass |
 | `lugging.gd` | Closed-throttle stall table for 2nd–6th, band cruising, low range, 6% grade lugging, clutch-disengaged safety, bump starts | Pass |
+| `city_test.gd` | Manual launch through third gear to a controlled stop, missed gear and overshoot | Pass |
 | `drivetrain_test.gd` | Idle stability, A/C idle load, 10%/15%/25%/35% RT first and reverse launches for all 8 cars, clutch dump, third-gear starts, engine braking, limiter, clutchless rev-match, money shift over-rev, clutch heat/fade, restart, 4WD modes, payload effect | Pass |
 | `fleet_test.gd` | All 8 GLBs loaded, RHD steering position, 4 wheel assemblies, steering/spin animation, paint/glass/lamp materials, spotlights, cockpit/hood/rear anchors, Ackermann | Pass |
 | `sim_test.gd` | End-to-end CarSim scenarios + 0–60/0–100/top-speed metrics (11.2–14.0 s to 100 km/h, 139–176 km/h), reverse, bump start, 4WD | Pass |
@@ -549,6 +586,10 @@ No engine executables, caches or temporary downloads are tracked in Git (the loc
   and fuel type rather than per-model recordings.
 
 ## Changelog
+
+- **City driving test** adds a scored manual exercise, live stop distance, saved best,
+  torque-dependent vibration and a revised garage. The sky now uses two HDR panoramas.
+  Nearby traffic moves between AI ticks and trees use smaller visibility groups.
 
 - **Vehicle rendering update** added live dashboard screens, steering wheel trim, body-mounted
   cockpit view, clearcoat reflections and contact shadows. Switched the native presets to

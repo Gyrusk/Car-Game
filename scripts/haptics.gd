@@ -56,8 +56,11 @@ func update(delta: float, car: CarSim, active: bool) -> void:
 	# --- clutch: feel the bite point and the slip ---
 	if d.gear != 0 and d.engagement > 0.0 and d.engagement < 0.995 and (d.state == "running" or absf(car.u) > 0.5):
 		var slipk := clampf(absf(d.slip_rpm) / 1500.0, 0.0, 1.0)
-		w += 0.14 + 0.46 * slipk * (0.3 + 0.7 * d.engagement)
-		s += 0.34 * slipk * d.engagement
+		# A pressure-free pedal sends no bite vibration. Let the driver
+		# feel the actual torque being transmitted as the plates take up.
+		var bite_load := smoothstep(0.01, 0.26, absf(d.clutch_torque) / maxf(d.peak_torque, 1.0))
+		w += bite_load * (0.12 + 0.35 * slipk)
+		s += bite_load * 0.36 * slipk
 	if d.clutch_heat > 0.68 and d.state == "running":
 		var hot := clampf((d.clutch_heat - 0.68) / 0.32, 0.0, 1.0)
 		w += 0.28 * hot

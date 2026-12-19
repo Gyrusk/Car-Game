@@ -6,8 +6,8 @@ extends Node
 ##   LT = clutch (analog), RT = throttle (analog), left stick = steer,
 ##   right stick = look (right stick down = brake), A = brake (plus menu OK)
 ##   D-pad left / right : indicators
-##   D-pad up           : tap = lights toggle; hold >= 0.55 s = high beam toggle
-##   D-pad down         : tap = neutral; hold >= 0.55 s = hazards toggle
+##   D-pad up           : press = lights toggle; hold >= 0.55 s = high beam toggle
+##   D-pad down         : press = neutral; hold >= 0.55 s = hazards toggle
 ##   Back / View        : short tap (< 0.60 s) = reset on release;
 ##                        hold >= 0.60 s = cycle 4WD once per hold
 ##   Start = menu, L3 = horn, R3 = look back
@@ -29,6 +29,7 @@ const THROTTLE_LINEAR := 0.70       # throttle = 0.70*t + 0.30*t^2 (mild progres
 const CLUTCH_BITE_SHAPE := 0.35     # expands trigger travel across the bite zone
 const STICK_STEER_DEADZONE := 0.08
 const STICK_STEER_EXPO := 1.3
+const STEER_SMOOTH_RATE := 30.0      # ~33 ms smoothing on steering output
 const LOOK_DEADZONE := 0.28
 const LOOK_SMOOTH_RATE := 18.0      # ~55 ms smoothing at 60 fps
 const STICK_BRAKE_DEADZONE := 0.12
@@ -43,7 +44,7 @@ const COMBO_HOLD := 2               # bit 1: hold action fires this frame (once)
 # --- Keyboard clutch fallback ----------------------------------------------
 const KB_CLUTCH_PRESS_RATE := 6.0     # pedal/s -> full disengage in ~0.167 s
 const KB_CLUTCH_RELEASE_FAST := 0.80  # pedal/s in free play (away from the bite)
-const KB_CLUTCH_RELEASE_BITE := 0.60  # pedal/s through the friction / bite zone
+const KB_CLUTCH_RELEASE_BITE := 0.70  # pedal/s through the friction / bite zone
 
 var layout := 0 # 0 = thumb shift (B up / X down), 1 = shoulder shift (R1 up / L1 down)
 var device := -1
@@ -117,11 +118,18 @@ static func map_right_stick(rx: float, ry: float) -> Vector2:
 
 
 ## Keyboard clutch release speed (pedal units per second) at pedal position v.
-## Free play (v near 1.0 and near 0.0) is quicker; the bite zone (~0.35..0.65)
-## is slower so releasing Shift is progressive and controllable.
+## Free play (v near 1.0 and near 0.0) is quicker; the wide bite zone
+## (pedal ~0.30..0.70) is slower so releasing Shift is progressive and
+## controllable.
 static func kb_clutch_rate(v: float) -> float:
 	var w := smoothstep(0.16, 0.40, v) * (1.0 - smoothstep(0.60, 0.84, v))
 	return lerpf(KB_CLUTCH_RELEASE_FAST, KB_CLUTCH_RELEASE_BITE, w)
+
+
+## Advances the keyboard clutch pedal by delta seconds while Shift is held
+## (fast press -> full disengage in ~0.167 s). Pure; returns pedal in [0, 1].
+static func kb_clutch_press_step(v: float, delta: float) -> float:
+	return move_toward(clampf(v, 0.0, 1.0), 1.0, maxf(delta, 0.0) * KB_CLUTCH_PRESS_RATE)
 
 
 ## Advances the keyboard clutch pedal by delta seconds while Shift is released.
@@ -145,8 +153,8 @@ static func kb_clutch_release_step(v: float, delta: float) -> float:
 ##   down       : button level this frame
 ##   delta      : frame time (s)
 ##   hold_sec   : seconds held before the hold action fires (once per hold)
-##   on_release : false -> primary fires on press edge
-##                true  -> primary fires on release if held < hold_sec (neutral / lights / reset)
+##   on_release : false -> primary fires on press edge (lights / neutral)
+##                true  -> primary fires on release if held < hold_sec (reset)
 ## Returns a bitmask: COMBO_PRIMARY (1) and/or COMBO_HOLD (2) firing this frame.
 static func hold_combo_step(state: Dictionary, down: bool, delta: float, hold_sec: float, on_release: bool) -> int:
 	var was_down: bool = state.get("was_down", false)
@@ -250,12 +258,12 @@ func poll(delta: float) -> void:
 		look_back = false
 
 	# Controller hold-combos. Evaluated even with no pad so timers reset cleanly.
-	#   D-pad up   : tap = lights, hold >= 0.55 s = high_beam once per hold
-	#   D-pad down : tap = neutral, hold >= 0.55 s = hazards once per hold
+	#   D-pad up   : press = lights, hold >= 0.55 s = high_beam once per hold
+	#   D-pad down : press = neutral, hold >= 0.55 s = hazards once per hold
 	#   Back/View  : short tap = reset on release, hold >= 0.60 s = fourwd once
 	# Menu navigation fields (m_up/m_down/m_back/...) are separate and unchanged.
-	var c_up := hold_combo_step(_combo_dpad_up, _btn(JOY_BUTTON_DPAD_UP), delta, DPAD_HOLD_TIME, true)
-	var c_dn := hold_combo_step(_combo_dpad_down, _btn(JOY_BUTTON_DPAD_DOWN), delta, DPAD_HOLD_TIME, true)
+	var c_up := hold_combo_step(_combo_dpad_up, _btn(JOY_BUTTON_DPAD_UP), delta, DPAD_HOLD_TIME, false)
+	var c_dn := hold_combo_step(_combo_dpad_down, _btn(JOY_BUTTON_DPAD_DOWN), delta, DPAD_HOLD_TIME, false)
 	var c_back := hold_combo_step(_combo_back, _btn(JOY_BUTTON_BACK), delta, BACK_HOLD_TIME, true)
 	if c_up & COMBO_PRIMARY:
 		st["lights"] = true
@@ -277,7 +285,7 @@ func poll(delta: float) -> void:
 	kb_throttle = move_toward(kb_throttle, 1.0 if k_up else 0.0, delta * (3.0 if k_up else 6.0))
 	kb_brake = move_toward(kb_brake, 1.0 if k_dn else 0.0, delta * 5.0)
 	if k_cl:
-		kb_clutch = move_toward(kb_clutch, 1.0, delta * KB_CLUTCH_PRESS_RATE)
+		kb_clutch = kb_clutch_press_step(kb_clutch, delta)
 	else:
 		kb_clutch = kb_clutch_release_step(kb_clutch, delta)
 	var ks := 0.0
@@ -293,7 +301,8 @@ func poll(delta: float) -> void:
 	brake = lerpf(brake, maxf(p_brake, kb_brake), sm)
 	clutch = lerpf(clutch, maxf(p_clutch, kb_clutch), sm)
 	handbrake = maxf(p_hb, 1.0 if _key(KEY_SPACE) else 0.0)
-	steer = p_steer if absf(p_steer) > absf(kb_steer) else kb_steer
+	var steer_target := p_steer if absf(p_steer) > absf(kb_steer) else kb_steer
+	steer = lerpf(steer, steer_target, minf(1.0, delta * STEER_SMOOTH_RATE))
 	look_x = lerpf(look_x, p_look, minf(1.0, delta * LOOK_SMOOTH_RATE))
 	if _key(KEY_Z):
 		look_x = -1.0

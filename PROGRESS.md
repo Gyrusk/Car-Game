@@ -1,3 +1,10 @@
+# City driving test release
+
+The [exercise](README.md#city-driving-test) checks launch, three gears, lane position
+and a controlled stop. Manual mode now uses the actual clamp curve with no take-up
+damper. Use [the latest measurements](README.md#city-driving-test-release) for camera
+performance. Earlier audit entries below apply to previous builds.
+
 # Car and cockpit rendering
 
 The [vehicle gallery](README.md#vehicle-gallery) shows the updated lighting, coatings,

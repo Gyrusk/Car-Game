@@ -66,7 +66,7 @@ static func fit_height(mesh: Mesh, target_h: float) -> Transform3D:
 	return Transform3D(Basis.from_scale(Vector3(s, s, s)), Vector3(-c.x * s, -c.y * s, -c.z * s))
 
 
-static func multimesh(parent: Node3D, mesh: Mesh, xforms: Array, mat: Material = null, range_end := 0.0, margin := 20.0, shadows := false, colors: Array = [], node_name := "") -> MultiMeshInstance3D:
+static func multimesh(parent: Node3D, mesh: Mesh, xforms: Array, mat: Material = null, range_end := 0.0, margin := 20.0, shadows := false, colors: Array = [], node_name := "", range_begin := 0.0, fade := false, lod_bias := 0.0) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = colors.size() > 0
@@ -83,6 +83,13 @@ static func multimesh(parent: Node3D, mesh: Mesh, xforms: Array, mat: Material =
 	if range_end > 0.0:
 		mmi.visibility_range_end = range_end
 		mmi.visibility_range_end_margin = margin
+		if range_begin > 0.0:
+			mmi.visibility_range_begin = range_begin
+			mmi.visibility_range_begin_margin = margin * 0.55
+		if fade:
+			mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	if lod_bias > 0.0:
+		mmi.lod_bias = lod_bias
 	if not shadows:
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mmi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED

@@ -28,10 +28,11 @@ var fx: Effects
 var _was_night := false
 var cars: Array = CarData.all()
 var settings := {
-	"car": 0, "need_clutch": true, "launch_assist": false, "bite_marker": false, "rumble": 1.0, "steer": 1.0,
+	"best_test": 0, "car": 0, "need_clutch": true, "launch_assist": false, "bite_marker": false, "rumble": 1.0, "steer": 1.0,
 	"mph": false, "cam": 0, "layout": 0, "time": 0, "weather": 0, "gfx": 0,
 	"paint": {}, "load": 0.15, "ac": true, "seat": 2, "fov": 2, "hud": 0, "odo": 0.0,
 }
+var road_test := preload("res://scripts/city_test.gd").new()
 var menu_open := true
 var cam_yaw := 0.0
 var chase_offset := Vector3.ZERO
@@ -186,6 +187,8 @@ func change_car(idx: int) -> void:
 
 
 func preview_car(idx: int) -> void:
+	if idx != int(settings["car"]):
+		road_test.finish("")
 	if idx == int(settings["car"]):
 		return
 	var pos := Vector2(car.px, car.pz)
@@ -193,7 +196,18 @@ func preview_car(idx: int) -> void:
 	spawn_car(idx, pos, h)
 
 
+func start_road_test() -> void:
+	spawn_car(int(settings["car"]), road_test.START, 0.0)
+	car.dt.launch_assist = false
+	road_test.begin(self)
+	close_menu()
+	hud.visible = true
+
+
 func reset_car() -> void:
+	if road_test.active or road_test.result != "":
+		start_road_test()
+		return
 	var nr: Dictionary = world.nearest_road(car.px, car.pz)
 	var dir: Vector2 = nr["dir"]
 	var fwd := Vector2(sin(car.yaw), cos(car.yaw))
@@ -220,9 +234,11 @@ func open_menu() -> void:
 
 
 func close_menu() -> void:
+	if road_test.active:
+		car.dt.launch_assist = false
 	menu_open = false
 	menu.visible = false
-	hud.visible = int(settings.get("hud", 0)) != 2
+	hud.visible = road_test.active or int(settings.get("hud", 0)) != 2
 	menu.first = false
 	cam_target_snap = true
 	save_settings()
@@ -231,7 +247,7 @@ func close_menu() -> void:
 func _refresh_car_reflections() -> void:
 	if car == null or DisplayServer.get_name() == "headless":
 		return
-	if int(settings["gfx"]) == 2:
+	if atmo.quality == 2:
 		if car_probe != null:
 			car_probe.visible = false
 		return
@@ -304,7 +320,7 @@ func _gameplay_buttons() -> void:
 		open_menu()
 		return
 	var d := car.dt
-	var nc: bool = settings["need_clutch"]
+	var nc: bool = road_test.active or settings["need_clutch"]
 	if inp.just("ignition"):
 		d.ignition()
 	if inp.just("up"):
@@ -362,6 +378,13 @@ func _physics_process(delta: float) -> void:
 	fx.update(car)
 	if car.impact > 3.0:
 		fx.spark(car.hit_pos, car.impact)
+	if road_test.active:
+		road_test.tick(car, delta)
+		if not road_test.active:
+			if road_test.result == "Passed":
+				settings["best_test"] = maxi(road_test.score, int(settings["best_test"]))
+				save_settings()
+			car.dt.launch_assist = settings["launch_assist"]
 	for e in car.dt.events:
 		_on_event(e)
 	car.dt.events.clear()
@@ -369,9 +392,6 @@ func _physics_process(delta: float) -> void:
 
 func _on_event(e: String) -> void:
 	match e:
-		"bite":
-			if car.dt.gear != 0:
-				haptics.add_pulse(0.45, 0.55, 0.09)
 		"stall":
 			haptics.add_pulse(0.5, 1.0, 0.45)
 			audio.clunk()

@@ -439,6 +439,13 @@ func tick(dt: float, player: CarSim) -> void:
 		accumulated -= step_dt
 		_ai_step(step_dt, player, p_cur)
 		steps += 1
+	# Traffic thinks at 60 Hz but the car and renderer sample at 120 Hz.
+	# Fill the intervening tick visually without advancing contact state.
+	if steps == 0 and accumulated < AI_STEP:
+		for vehicle in fleet:
+			if vehicle.pos.distance_squared_to(p_cur) < 10000.0:
+				var shown := vehicle.pos + vehicle.heading * vehicle.speed * accumulated
+				vehicle.model.position = Vector3(shown.x, 0.12, shown.y)
 	if accumulated > 0.1:
 		accumulated = 0.0
 	var pushed := _resolve_player_contacts(player, p_cur, teleport)

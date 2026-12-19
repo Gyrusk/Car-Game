@@ -43,7 +43,12 @@ func _human_launch(c: CarSim, thr: float) -> void:
 	var n := int(2.0 / DT)
 	for i in n:
 		c.in_throttle = thr
-		c.in_clutch = lerpf(top + 0.01, bot - 0.01, float(i) / n)
+		# Hold the bite under load until the wheels catch up. Releasing
+		# on a rigid timer can stall a tall first gear in manual mode.
+		var bite := InputMgr.map_trigger_clutch(0.55)
+		c.in_clutch = lerpf(top + 0.01, bite, minf(1.0, i * DT / 0.55))
+		if i * DT > 1.6:
+			c.in_clutch = lerpf(bite, bot - 0.01, (i * DT - 1.6) / 0.4)
 		c.in_brake = 0.0
 		c.physics_step(DT)
 	c.in_throttle = thr

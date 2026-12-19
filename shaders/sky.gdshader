@@ -4,6 +4,8 @@
 // NOTE: uses precision-robust hashes (Dave Hoskins style). The former fract(p*vec2(123.34,456.21))
 // hash produced blocky quad-shaped cloud artifacts in sky shaders on NVIDIA Vulkan.
 
+uniform sampler2D day_photo : filter_linear, repeat_enable;
+uniform sampler2D evening_photo : filter_linear, repeat_enable;
 uniform vec3 sun_dir = vec3(0.0, 0.7, 0.7);
 uniform vec3 moon_dir = vec3(0.0, -0.7, -0.7);
 uniform float night : hint_range(0.0, 1.0) = 0.0;
@@ -92,6 +94,17 @@ void sky() {
 
 	vec3 col = mix(hor, zen, pow(hh, 0.50));
 
+	// Match the HDR sky azimuth to the moving directional light. The dusk
+	// image contains only the upper hemisphere. Keep the analytic horizon.
+	if (h > 0.0 && day > 0.0) {
+		float bearing = atan(fdir.x * fsun.z - fdir.z * fsun.x, dot(fdir.xz, fsun.xz) + 0.00001) / TAU;
+		float lat = acos(clamp(h, 0.0, 1.0)) / PI;
+		vec3 photo = texture(day_photo, vec2(0.595 + bearing, lat)).rgb;
+		vec3 dusk_photo = texture(evening_photo, vec2(0.61 + bearing, lat)).rgb;
+		photo = mix(min(photo * 1.13, vec3(3.0)), min(dusk_photo * vec3(0.54,0.39,0.32), vec3(2.4)), golden);
+		col = mix(col, photo, smoothstep(0.0, 0.095, h) * day * 0.91);
+	}
+
 	// --- overcast / monsoon greying: keep brightness tied to daylight ---
 	vec3 grey_top = mix(vec3(0.010, 0.013, 0.022), vec3(0.29, 0.33, 0.40), day);
 	vec3 grey_hor = mix(vec3(0.020, 0.025, 0.038), vec3(0.47, 0.51, 0.57), day);
@@ -148,7 +161,7 @@ void sky() {
 	}
 
 	// --- clouds ---
-	if (h > 0.004) {
+	if (h > 0.004 && (overcast > 0.06 || night > 0.06 || rain > 0.01)) {
 		float oct = clamp(cloud_quality, 3.0, 6.0);
 		vec2 uv = d.xz / (max(h, 0.0) + 0.42) * 0.80 + cloud_offset;
 		// domain warp breaks up the planar projection and gives flowing billows
@@ -203,7 +216,7 @@ void sky() {
 		vec3 cir_col = mix(vec3(1.06, 1.03, 1.0), vec3(1.32, 0.68, 0.45), golden * 0.8) * mix(0.02, 1.0, day);
 		float cloud_a = clamp(max(c * (0.88 + 0.12 * thickness), cirrus * 0.5), 0.0, 0.98);
 		float horizon_fade = smoothstep(0.018, 0.20, h);
-		col = mix(col, cloud, cloud_a * horizon_fade);
+		col = mix(col, cloud, cloud_a * horizon_fade * smoothstep(0.06, 0.36, max(overcast, night)));
 		col = mix(col, cir_col, cirrus * 0.26 * smoothstep(0.015, 0.14, h) * (1.0 - cloud_a));
 
 		// lightning lights the clouds from inside

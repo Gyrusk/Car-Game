@@ -614,6 +614,8 @@ func _substep(h: float) -> void:
 		if drive_split[i] > 0.0:
 			w_ref += omega[i]
 	w_ref /= maxf(1.0, float(n_driven))
+	# Tyre impulses below already react against the chassis mass.
+	# Only the rotating axle inertia belongs in the clutch solve.
 	var t_out := dt.drive_step(h, w_ref, wheel_inertia * float(n_driven), final_drive_mode)
 	# ------------------------------------------------------------------ brakes + ABS
 	var total_brake_tq := in_brake * brake_g * mass * G * R

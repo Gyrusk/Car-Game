@@ -45,6 +45,7 @@ func human_launch(c: CarSim, thr: float, secs := 2.0) -> void:
 func new_car(idx: int) -> CarSim:
 	var c := CarSim.new()
 	c.setup(CarData.all()[idx], world)
+	c.dt.launch_assist = true # assisted regression matrix, manual cases explicitly disable it
 	root.add_child(c)
 	c.place(0.0, 0.0, 0.0)
 	return c

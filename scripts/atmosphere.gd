@@ -71,6 +71,8 @@ func build() -> void:
 	var sky := Sky.new()
 	sky_mat = ShaderMaterial.new()
 	sky_mat.shader = load("res://shaders/sky.gdshader")
+	sky_mat.set_shader_parameter("day_photo", preload("res://assets/world/hdri/sky_day.hdr"))
+	sky_mat.set_shader_parameter("evening_photo", preload("res://assets/world/hdri/sky_evening.hdr"))
 	sky.sky_material = sky_mat
 	sky.radiance_size = Sky.RADIANCE_SIZE_128
 	sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
@@ -349,7 +351,7 @@ func update(delta: float, focus: Vector3, cam_pos: Vector3) -> void:
 		sun.basis = Basis.looking_at(-s, up)
 	# strong key light on clear days, soft overcast; slight lift at golden hour so low sun still reads
 	var sun_clear := smoothstep(-0.02, 0.16, elev) * (1.0 - 0.80 * ov) * (1.0 - 0.45 * fog_w)
-	sun.light_energy = 3.85 * sun_clear * (1.0 + 0.10 * golden)
+	sun.light_energy = 3.15 * sun_clear * (1.0 + 0.10 * golden)
 	var sun_col_day := Color(1.0, 0.955, 0.885)
 	var sun_col_low := Color(1.0, 0.50, 0.22)
 	sun.light_color = sun_col_low.lerp(sun_col_day, smoothstep(0.02, 0.42, elev)).lerp(Color(0.86, 0.88, 0.94), ov * 0.52)
@@ -393,7 +395,7 @@ func update(delta: float, focus: Vector3, cam_pos: Vector3) -> void:
 	amb_col = amb_col.lerp(Color(0.40, 0.45, 0.53), ov * 0.65 * day_fac)
 	amb_col = amb_col.lerp(amb_night, night)
 	env.ambient_light_color = amb_col
-	var amb_energy := lerpf(0.60, 0.62, night)
+	var amb_energy := lerpf(0.69, 0.62, night)
 	amb_energy *= lerpf(1.0, 0.86, ov * day_fac)
 	amb_energy *= lerpf(1.0, 1.14, golden * day_fac)
 	amb_energy *= lerpf(1.0, 1.28, night * (1.0 - ov) * (1.0 - wet))  # clearer nights read a touch brighter
@@ -477,7 +479,7 @@ func update(delta: float, focus: Vector3, cam_pos: Vector3) -> void:
 	cloud_off += Vector2(0.0045, 0.0018) * delta * (1.0 + ov * 1.8 + rain_intensity * 0.8)
 	_sky_t -= delta
 	if _sky_t <= 0.0:
-		_sky_t = 0.2
+		_sky_t = 0.50 if ov < 0.1 else 0.25
 		sky_mat.set_shader_parameter("sun_dir", s)
 		sky_mat.set_shader_parameter("moon_dir", m)
 		sky_mat.set_shader_parameter("night", night)

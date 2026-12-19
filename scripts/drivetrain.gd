@@ -100,8 +100,8 @@ var engagement := 1.0
 var fuel_cut := false
 var slip_rpm := 0.0
 var clutch_locked := false
-# Standalone launch drills use assisted starts. The game sets this explicitly.
-var launch_assist := true
+# Manual by default, including standalone simulations.
+var launch_assist := false
 var _bump_armed := true
 var tire_slipping := false
 var lug := 0.0
@@ -642,7 +642,7 @@ func _update_lug_and_stall(dt: float) -> void:
 ## Only a feathered start qualifies. A dump, hill hold against the brakes,
 ## or starting in a tall gear must still pull the engine down to a stall.
 func _launch_capacity(dt: float, net_torque: float, shaft_w: float, capacity: float) -> float:
-	if not launch_assist or absi(gear) != 1 or state != "running" or engagement <= 0.01:
+	if absi(gear) != 1 or state != "running" or engagement <= 0.01:
 		_bite_time = 0.0
 		_release_time = 0.0
 		return capacity
@@ -669,7 +669,9 @@ func drive_step(dt: float, wheel_w_ref: float, i_out: float, low_mult: float = 1
 	_low_mult = low_mult
 	var g := ratio() * low_mult
 	var tq_e := _combustion_torque(dt)
-	clutch_capacity = _launch_capacity(dt, tq_e, g * wheel_w_ref, _clutch_capacity_now())
+	clutch_capacity = _clutch_capacity_now()
+	if launch_assist:
+		clutch_capacity = _launch_capacity(dt, tq_e, g * wheel_w_ref, clutch_capacity)
 	var can_couple := gear != 0 and g != 0.0 and clutch_capacity > 0.01
 	var tq_clutch := 0.0
 	var rel_after := 0.0

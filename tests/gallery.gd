@@ -87,7 +87,7 @@ func _run() -> void:
 	main.atmo.apply_quality(0)
 	main.hud.visible = false
 	# ------------------------------------------------------------------ garage menu
-	if _wanted("garage"):
+	if _wanted("garage_menu"):
 		main.spawn_car(6, Vector2(-157.35, -140.0), 0.0)
 		main.car.set_view(0)
 		main.car.dt.state = "running"
@@ -119,6 +119,23 @@ func _run() -> void:
 		main.menu.visible = false
 		main.menu_open = false
 
+	if _wanted("city_exam"):
+		main.menu_open = false
+		main.hud.visible = true
+		main.spawn_car(1, main.road_test.START, 0.0)
+		main.road_test.begin(main)
+		_env(1, 0, 9.4)
+		main.settings["cam"] = 0
+		main._refresh_car_reflections()
+		main.road_test.tick(main.car, 0.01)
+		for _i in 100:
+			main._update_camera(0.016)
+		await _save("city_exam")
+		main.road_test.finish("")
+		main.hud.visible = false
+	if filter in ["city_exam", "garage_menu"]:
+		quit()
+		return
 	# ---------------------------------------------------------- vehicle gallery loop
 	# Park the vehicle in a shaded street. Hide passing traffic for this
 	# sequence so it cannot intersect the camera or the stationary car.
