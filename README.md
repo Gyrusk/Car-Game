@@ -390,6 +390,31 @@ CanvasLayer 0 beneath the HUD/menu. The HUD redraws at 30 Hz, traffic lamps are 
 meshes per vehicle, wheel/steering meshes skip shadow passes, power-line strips are widened to
 stay resolved at 1080p, and all path/ground geometry is MultiMesh- or chunk-batched.
 
+## Frame pacing and G-SYNC
+
+In **Drive → Frame pacing**, **VRR Auto** keeps V-Sync enabled and caps FPS
+below the active screen's refresh ceiling. The cap follows the
+[Godot frame limit recommendation](https://docs.godotengine.org/en/stable/classes/class_engine.html#class-engine-property-max-fps)
+with at least 2 Hz of margin. Moving the window to another refresh rate
+updates the cap within about a second. VRR 60, 72 and 90 add lower limits.
+V-Sync removes the game cap. Uncapped disables game V-Sync as well.
+
+Enable Adaptive-Sync on the monitor if required. In NVIDIA Control Panel,
+open **Display → Set up G-SYNC**, enable G-SYNC for windowed and full screen,
+select the gaming display and apply. See [NVIDIA setup instructions](https://www.nvidia.com/content/Control-Panel-Help/vLatest/en-us/mergedProjects/nvdsp/To_use_variable_refresh_rates.htm).
+The game cannot enable or verify hardware VRR. Use the driver's G-SYNC
+indicator to check it during play.
+
+For a repeatable comparison, run the fullscreen benchmark with
+`-s tests/benchmark.gd -- 0 day chase 720 3` for Auto or replace the last
+argument with `0` for VRR 72. Omitting the last argument runs uncapped.
+These are game frame intervals on a scripted route, not display scanout times.
+
+| RTX 4060 Laptop, 1080p Ultra, 200 Hz | Average FPS | 1% low FPS | p99 ms |
+|---|---:|---:|---:|
+| VRR Auto (188 cap) | 88.4 | 62.7 | 14.61 |
+| VRR 72 | 71.9 | 52.7 | 17.46 |
+
 ## Performance Benchmarks
 
 ### City driving test release

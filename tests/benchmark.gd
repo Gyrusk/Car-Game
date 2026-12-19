@@ -1,7 +1,7 @@
 extends SceneTree
 ## Fixed-path live-traffic benchmark.
 ## Usage (windowed or fullscreen, not headless):
-##   godot --path . --fullscreen --resolution 1920x1080 -s tests/benchmark.gd -- <quality 0|1|2> <day|night|rain|monsoon> [chase|cockpit] [frames]
+##   godot --path . --fullscreen --resolution 1920x1080 -s tests/benchmark.gd -- <quality 0|1|2> <day|night|rain|monsoon> [chase|cockpit] [frames] [pacing index 0-5, default 5]
 ## Reports mean FPS, 1% low, median, p95/p99 frame time, draw calls, primitives, memory.
 var main: Node
 var frame := 0
@@ -9,6 +9,7 @@ var last_us := 0
 var times: Array[float] = []
 var warmup := 90
 var measured := 540
+var pacing := 5
 var quality := 0
 var scenario := "day"
 var cockpit := false
@@ -24,7 +25,8 @@ func _init() -> void:
 		cockpit = args[2] == "cockpit"
 	if args.size() > 3:
 		measured = clampi(int(args[3]), 120, 7200)
-	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	if args.size() > 4:
+		pacing = int(args[4])
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 
@@ -34,6 +36,7 @@ func _setup() -> void:
 	main.hud.visible = main.settings.get("hud", 0) != 2
 	main.settings["cam"] = 3 if cockpit else 0
 	main.settings["gfx"] = quality
+	main.settings["pacing"] = pacing
 	main.settings["time"] = 1
 	main.settings["weather"] = 0
 	main.apply_settings()
@@ -114,6 +117,7 @@ func _process(_dt: float) -> bool:
 		var proc_ms: float = Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
 		var phys_ms: float = Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
 		var out := "BENCH quality=%d scenario=%s frames=%d mean_fps=%.1f low1_fps=%.1f median_ms=%.2f p95_ms=%.2f p99_ms=%.2f draws=%d primitives=%d vram_mb=%.0f tex_mb=%.0f static_mb=%.0f process_ms=%.2f physics_ms=%.2f" % [quality, scenario, times.size(), mean_fps, low1_fps, med_ms, p95, p99, int(draws), int(prims), vmem, tmem, smem, proc_ms, phys_ms]
+		print("DISPLAY hz=", main._refresh, " cap=", Engine.max_fps, " sync=", DisplayServer.window_get_vsync_mode())
 		print(out)
 		var fa := FileAccess.open("res://.work/bench_last.txt", FileAccess.WRITE)
 		if fa:

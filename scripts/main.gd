@@ -29,7 +29,7 @@ var _was_night := false
 var cars: Array = CarData.all()
 var settings := {
 	"best_test": 0, "car": 0, "need_clutch": true, "launch_assist": false, "bite_marker": false, "rumble": 1.0, "steer": 1.0,
-	"mph": false, "cam": 0, "layout": 0, "time": 0, "weather": 0, "gfx": 0,
+	"mph": false, "cam": 0, "layout": 0, "time": 0, "weather": 0, "gfx": 0, "pacing": 3,
 	"paint": {}, "load": 0.15, "ac": true, "seat": 2, "fov": 2, "hud": 0, "odo": 0.0,
 }
 var road_test := preload("res://scripts/city_test.gd").new()
@@ -104,7 +104,37 @@ func _on_thunder(_strength: float, _delay: float) -> void:
 		ambience.thunder()
 
 
+const PACING_NAMES := ["VRR 72", "VRR 60", "VRR 90", "VRR Auto", "V-Sync", "Uncapped"]
+const PACING_LIMITS := [72, 60, 90, 0, 0, 0]
+var _refresh := -1.0
+var _refresh_check := 0.0
+
+
+static func pacing_limit(mode: int, hz: float) -> int:
+	if mode >= 4:
+		return 0
+	var limit: int = PACING_LIMITS[mode]
+	if hz <= 0.0:
+		return limit
+	# Godot recommends r - r²/3600 to stay inside the VRR range.
+	var ceiling := maxi(1, floori(hz - maxf(2.0, hz * hz / 3600.0)))
+	return mini(limit, ceiling) if limit > 0 else ceiling
+
+
+func apply_frame_pacing() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var mode := clampi(int(settings["pacing"]), 0, PACING_NAMES.size() - 1)
+	settings["pacing"] = mode
+	_refresh = DisplayServer.screen_get_refresh_rate(DisplayServer.window_get_current_screen())
+	var sync := DisplayServer.VSYNC_DISABLED if mode == 5 else DisplayServer.VSYNC_ENABLED
+	if DisplayServer.window_get_vsync_mode() != sync:
+		DisplayServer.window_set_vsync_mode(sync)
+	Engine.max_fps = pacing_limit(mode, _refresh)
+
+
 func apply_settings() -> void:
+	apply_frame_pacing()
 	inp.layout = int(settings["layout"])
 	atmo.set_time_mode(int(settings["time"]))
 	atmo.weather = int(settings["weather"])
@@ -284,6 +314,11 @@ func _refresh_car_reflections() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	_refresh_check -= delta
+	if _refresh_check <= 0.0 and DisplayServer.get_name() != "headless":
+		_refresh_check = 1.0
+		if DisplayServer.screen_get_refresh_rate(DisplayServer.window_get_current_screen()) != _refresh:
+			apply_frame_pacing()
 	inp.poll(delta)
 	if inp.just("fullscreen"):
 		var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
@@ -489,14 +524,12 @@ func _update_camera(delta: float) -> void:
 		return
 	var target_look := -inp.look_x * 1.6 + (PI if inp.look_back else 0.0)
 	look_off = lerp_angle(look_off, target_look, 1.0 - exp(-delta * 10.0))
-	var shake := Vector3.ZERO
-	if mode <= 1 or mode == 6:
-		var sh := (1.0 - car.surface) * minf(absf(car.u) * 0.0015, 0.03) + haptics.impact_level * 0.08
-		if sh > 0.0:
-			shake = Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * sh
-		shake += gt.basis * Vector3(0.018, 0.03, 0.012) * car.dt.shudder
-	else:
-		shake = gt.basis * Vector3(0.012, 0.02, 0.01) * car.dt.shudder + Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * (haptics.impact_level * 0.04 + (1.0 - car.surface) * minf(absf(car.u) * 0.0008, 0.015))
+	# Continuous, time-based road motion. Keep the stronger engine feedback on the pad.
+	var exterior := mode <= 1 or mode == 6
+	var roughness := maxf(0.0, 1.0 - car.surface) * minf(absf(car.u) * 0.0006, 0.012)
+	var vibration := Vector3(sin(_time * 31.0) * 0.45, sin(_time * 47.0), sin(_time * 24.0) * 0.3)
+	var shake: Vector3 = gt.basis * (vibration * (roughness + haptics.impact_level * 0.035)
+			+ Vector3(0.004, 0.008, 0.003) * car.dt.shudder) * (1.0 if exterior else 0.5)
 	var desired_fov := 62.0
 	if mode == 0 or mode == 1:
 		var far := mode == 1
@@ -517,20 +550,19 @@ func _update_camera(delta: float) -> void:
 		if hit.z > 0.0:
 			desired.x += hit.x * hit.z
 			desired.z += hit.y * hit.z
-		if cam_target_snap:
-			cam_pos = desired
-			cam_target_snap = false
-		cam_pos = cam_pos.lerp(desired, 1.0 - exp(-delta * 14.0))
+		# Follow interpolated translation exactly. Yaw and suspension already have damping.
+		cam_target_snap = false
+		cam_pos = desired
 		cam.global_position = cam_pos + shake
 		cam.look_at(tgt + dirv * 2.5, Vector3.UP)
 		desired_fov = 62.0 + clampf(absf(car.u) * 0.22, 0.0, 16.0)
 	elif mode == 6:
 		# Cinematic tracking camera: low side-rear orbit, longer lens
-		var ang := _time * 0.16 + 0.9
+		var ang := atan2(gt.basis.z.x, gt.basis.z.z) + _time * 0.16 + 0.9
 		var dist := 8.2 + 1.0 * sin(_time * 0.11)
-		var desired := gt.origin + Vector3(sin(car.yaw + ang) * dist, 1.35 + 0.35 * sin(_time * 0.23), cos(car.yaw + ang) * dist)
+		var desired := gt.origin + Vector3(sin(ang) * dist, 1.35 + 0.35 * sin(_time * 0.23), cos(ang) * dist)
 		desired.y = maxf(desired.y, world.height(desired.x, desired.z) + 0.6)
-		cam_pos = cam_pos.lerp(desired, 1.0 - exp(-delta * 3.0))
+		cam_pos = desired
 		cam.global_position = cam_pos + shake
 		cam.look_at(gt.origin + Vector3.UP * 0.85, Vector3.UP)
 		desired_fov = 48.0 + clampf(absf(car.u) * 0.12, 0.0, 8.0)
@@ -539,7 +571,7 @@ func _update_camera(delta: float) -> void:
 		var seat := int(settings.get("seat", 2))
 		# apply free look and rear-view flip
 		var look_basis := Basis(Vector3.UP, look_off)
-		var xf: Transform3D = car.visual.cockpit_transform(seat) if mode == 3 else gt * car.visual.get_view_transform(mode, seat)
+		var xf: Transform3D = car.visual.mounted_transform(mode, seat)
 		xf.basis = xf.basis * look_basis
 		xf.origin += shake
 		cam.global_transform = xf
@@ -574,6 +606,7 @@ func _load_settings() -> void:
 	settings["cam"] = clampi(int(settings["cam"]), 0, CAM_NAMES.size() - 1)
 	settings["seat"] = clampi(int(settings["seat"]), 0, 3)
 	settings["fov"] = clampi(int(settings["fov"]), 0, FOV_VALUES.size() - 1)
+	settings["pacing"] = clampi(int(settings["pacing"]), 0, PACING_NAMES.size() - 1)
 	settings["hud"] = clampi(int(settings["hud"]), 0, 2)
 	if not (settings.get("paint") is Dictionary):
 		settings["paint"] = {}

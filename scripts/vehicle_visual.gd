@@ -778,10 +778,16 @@ const SEAT_OFFSETS := [
 
 ## Match the interpolated chassis, including suspension and road relief.
 ## Mixing a raw physics pose with an interpolated mesh makes the dash jitter.
-func cockpit_transform(seat: int) -> Transform3D:
+# All mounted cameras follow the same rendered suspension pose as the mesh.
+func mounted_transform(mode: int, seat: int) -> Transform3D:
+	var body := body_pivot.get_global_transform_interpolated()
+	if mode == 5:
+		return body * Transform3D(Basis.IDENTITY, Vector3(0.0, spec["height"] * 0.62, -spec["length"] * 0.5 - 0.18))
+	if mode != 3:
+		return body * Transform3D(Basis(Vector3.UP, PI), hood_pos if mode == 2 else bumper_pos)
 	var eye: Vector3 = cockpit_eye + SEAT_OFFSETS[clampi(seat, 0, 3)]
 	var facing := Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, deg_to_rad(-6.0))
-	return body_pivot.get_global_transform_interpolated() * Transform3D(facing, eye)
+	return body * Transform3D(facing, eye)
 
 
 ## Returns the camera transform in CAR-LOCAL space (car root faces +Z) for the

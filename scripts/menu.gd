@@ -25,7 +25,7 @@ const GEAR_BANDS := ["0–20", "20–30", "30–50", "50–70", "70–90", "90+"
 
 ## Item order is kept stable (index 0 = DRIVE!) for tests and input flow.
 const GROUPS := [
-	{"name": "DRIVE", "items": ["resume", "test", "car", "paint", "load", "ac", "time", "weather", "gfx"]},
+	{"name": "DRIVE", "items": ["resume", "test", "car", "paint", "load", "ac", "time", "weather", "gfx", "pacing"]},
 	{"name": "CONTROLS", "items": ["layout", "clutch", "launch_assist", "bite"]},
 	{"name": "FEEL & VIEW", "items": ["rumble", "steer", "units", "camera", "seat", "fov", "hud"]},
 	{"name": "SYSTEM", "items": ["reset", "help", "quit"]},
@@ -58,7 +58,7 @@ var sel := 0
 var car_sel := 0
 var show_help := false
 var first := true
-var items := ["resume", "test", "car", "paint", "load", "ac", "time", "weather", "gfx", "layout", "clutch", "launch_assist", "bite", "rumble", "steer", "units", "camera", "seat", "fov", "hud", "reset", "help", "quit"]
+var items := ["resume", "test", "car", "paint", "load", "ac", "time", "weather", "gfx", "pacing", "layout", "clutch", "launch_assist", "bite", "rumble", "steer", "units", "camera", "seat", "fov", "hud", "reset", "help", "quit"]
 var _lx := 26.0
 var _lw := 600.0
 var _cx := 996.0
@@ -208,6 +208,9 @@ func _adjust(it: String, dir: int) -> void:
 			s["fov"] = (int(s.get("fov", 2)) + dir + FOV_NAMES.size()) % FOV_NAMES.size()
 		"hud":
 			s["hud"] = (int(s.get("hud", 0)) + dir + HUD_NAMES.size()) % HUD_NAMES.size()
+		"pacing":
+			s[it] = wrapi(int(s[it]) + dir, 0, main.PACING_NAMES.size())
+			main.apply_frame_pacing()
 		"layout", "time", "weather", "gfx":
 			_cycle(it, dir)
 
@@ -314,6 +317,8 @@ func _row_model(it: String, pad: bool) -> Dictionary:
 		"weather":
 			var wn: Array = Atmosphere.WEATHER_NAMES
 			return {"label": "Weather", "value": String(wn[int(s["weather"]) % wn.size()]), "kind": "cycle"}
+		"pacing":
+			return {"label": "Frame pacing", "value": main.PACING_NAMES[int(s[it])], "kind": "cycle"}
 		"gfx":
 			var qn: Array = Atmosphere.QUALITY_NAMES
 			return {"label": "Graphics preset", "value": String(qn[int(s["gfx"]) % qn.size()]), "kind": "cycle"}
@@ -377,6 +382,8 @@ func _desc(it: String, pad: bool) -> String:
 			return "Live 24-minute day cycle, or fixed Morning to Night."
 		"weather":
 			return "Clear to monsoon — rain and fog cut grip and visibility."
+		"pacing":
+			return "Enable G-SYNC or FreeSync in your driver. Limit: %s." % (str(Engine.max_fps) + " FPS" if Engine.max_fps else "no game cap")
 		"gfx":
 			var qn: Array = Atmosphere.QUALITY_NAMES
 			match String(qn[int(s["gfx"]) % qn.size()]):
@@ -721,7 +728,7 @@ func _draw_list(lx: float, top: float, lw: float, lh: float, pad: bool, inp: Inp
 		_row_chev_l[i] = Rect2()
 		_row_chev_r[i] = Rect2()
 	var y := top + 110.0
-	var row_h := 24.6
+	var row_h := 23.4
 	for gi in GROUPS.size():
 		if gi > 0:
 			y += 5.0
