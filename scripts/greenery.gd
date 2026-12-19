@@ -6,8 +6,7 @@
 ## wild treeline / hillside forest scatter. All tinted foliage uses assets/world/foliage_atlas.png.
 
 const Assets = preload("res://scripts/world_assets.gd")
-const DETAIL_CELL := 72.0
-const FAR_CELL := 128.0
+const DETAIL_CELL := 96.0
 const WILD_CELL := 340.0
 const ATLAS_COLS := 4.0
 const ATLAS_ROWS := 3.0
@@ -37,7 +36,6 @@ const PROXY := {
 	"palm": "palm", "coconut": "palm", "fanpalm": "fanpalm", "ashoka": "cypress",
 }
 const PROXY_H := {"broad": 9.0, "gulmohar": 8.6, "acacia": 8.0, "jacaranda": 11.0, "palm": 10.0, "fanpalm": 8.2, "cypress": 8.5}
-const PROXY_BEGIN := {"broad": 183.0, "gulmohar": 150.0, "acacia": 144.0, "jacaranda": 171.0, "palm": 182.0, "fanpalm": 165.0, "cypress": 143.0}
 # nominal tint for far proxy instance colours (multiplied on top of the baked vertex tints)
 const TINT := {
 	"neem": Color(0.95, 1.0, 0.90), "gulmohar": Color(1.0, 0.96, 0.90), "jacaranda": Color(1.0, 0.96, 1.0),
@@ -542,7 +540,9 @@ func _place_trees() -> void:
 		var y: float = rec.y
 		var s: float = rec.s
 		var rot: float = rec.r
-		var basis := Basis(Vector3.UP, rot).scaled(Vector3(s, s, s))
+		# Match silhouettes across detail levels, varying crown width independently of height.
+		var spread := 1.0 + 0.14 * sin(x * 0.37 + z)
+		var basis := Basis(Vector3.UP, rot).scaled(Vector3(s * spread, s, s * spread))
 		var dcell := Vector2i(floori(x / DETAIL_CELL), floori(z / DETAIL_CELL))
 		if not _detail_cells.has(dcell):
 			_detail_cells[dcell] = {}
@@ -556,35 +556,36 @@ func _place_trees() -> void:
 			dcell_d[kind][1].append(Color(dv * rng.randf_range(0.96, 1.02), dv, dv * rng.randf_range(0.92, 1.0)))
 		# far proxy instance (shown only beyond the detail mesh's visible range)
 		var pk: String = PROXY.get(kind, "broad")
-		var fcell := Vector2i(floori(x / FAR_CELL), floori(z / FAR_CELL))
+		var fcell := dcell
 		if not _far_cells.has(fcell):
 			_far_cells[fcell] = {}
 		var fcell_d: Dictionary = _far_cells[fcell]
-		if not fcell_d.has(pk):
-			fcell_d[pk] = [[], []]
+		if not fcell_d.has(kind):
+			fcell_d[kind] = [[], []]
 		var fs: float = float(w.TREE_KINDS[kind].h) / float(PROXY_H[pk]) * s
-		var fx := x + rng.randf_range(-0.5, 0.5)
-		var fz := z + rng.randf_range(-0.5, 0.5)
-		fcell_d[pk][0].append(Transform3D(Basis(Vector3.UP, rot).scaled(Vector3(fs, fs, fs)), Vector3(fx, y - 0.1, fz)))
+		var fx := x
+		var fz := z
+		fcell_d[kind][0].append(Transform3D(Basis(Vector3.UP, rot).scaled(Vector3(fs * spread, fs, fs * spread)), Vector3(fx, y - 0.05, fz)))
 		var v := rng.randf_range(0.84, 1.12)
 		var tint: Color = TINT.get(kind, Color(1, 1, 1))
-		fcell_d[pk][1].append(Color(tint.r * v, tint.g * v, tint.b * v))
+		fcell_d[kind][1].append(Color(tint.r * v, tint.g * v, tint.b * v))
 	# commit detail multimeshes
 	for ck in _detail_cells:
 		var d: Dictionary = _detail_cells[ck]
 		for kind in d:
 			var cached2: Dictionary = _fit_cache[kind]
 			var cols: Array = d[kind][1]
-			var mmi := Assets.multimesh(w, cached2["mesh"], d[kind][0], null, float(cached2["range"]), 18.0, true, cols, "tree_%s_%d_%d" % [kind, ck.x, ck.y], 0.0, false, 0.58)
-			mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
-	# commit far proxy multimeshes (begin where the detail mesh fades out)
-	for ck in _far_cells:
-		var d2: Dictionary = _far_cells[ck]
-		for pk in d2:
-			var mesh2: Mesh = proxies.get(pk)
-			if mesh2 == null:
-				continue
-			var mmi2 := Assets.multimesh(w, mesh2, d2[pk][0], null, 600.0, 40.0, false, d2[pk][1], "treefar_%s_%d_%d" % [pk, ck.x, ck.y], float(PROXY_BEGIN.get(pk, 150.0)), false, 0.8)
+			# Both meshes use the same bounds, range and hysteresis. Previously a
+			# broadleaf could vanish at 140 m and stay missing until 183 m.
+			var limit: float = cached2["range"]
+			var near_tree := Assets.multimesh(w, cached2["mesh"], d[kind][0], null, limit, 6.0, true, cols, "tree_%s_%d_%d" % [kind, ck.x, ck.y], 0.0, false, 0.58)
+			var proxy: Array = _far_cells[ck][kind]
+			var mesh2: Mesh = proxies[PROXY.get(kind, "broad")]
+			var far_tree := Assets.multimesh(w, mesh2, proxy[0], null, 510.0, 40.0, false, proxy[1], "treefar_%s_%d_%d" % [kind, ck.x, ck.y], limit, false, 0.8)
+			far_tree.visibility_range_begin_margin = 6.0
+			var bounds := near_tree.get_aabb().merge(far_tree.get_aabb())
+			near_tree.custom_aabb = bounds
+			far_tree.custom_aabb = bounds
 	_detail_cells.clear()
 	_far_cells.clear()
 

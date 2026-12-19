@@ -31,8 +31,59 @@ func build() -> MeshInstance3D:
 	for d in [-1, 1]:
 		_bar(Vector2(0, -7), Vector2(d * 12, 6), 4, 32, INK)
 		_bar(Vector2(d * 5, 2), Vector2(d * 11, 2), 2, 32, INK)
+	return _finish("SpokeControls")
+
+
+# Screen surrounds and rotary controls in the source body mesh's coordinate system.
+# The four model families share different glass widths and dash elevations.
+func console(model: String) -> MeshInstance3D:
+	var mount := Vector3(0, 0.880, 0.394)
+	var width := 290.0
+	match model:
+		"aro_k10":
+			mount = Vector3(0, 0.873, 0.327)
+			width = 200.0
+		"vega_120":
+			mount = Vector3(0, 0.876, 0.520)
+			width = 360.0
+		"fortuner_280d", "terra_150d":
+			mount = Vector3(0, 1.025, 0.464)
+		"breeze_150", "dune_220d", "scorpio_220d":
+			mount = Vector3(0, 1.080, 0.464)
+	_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var panel := Color("121619")
+	_pad(0, -41, width + 10, 73, 10, 8, EDGE)
+	_pad(0, -41, width + 7, 69, 12, 7, panel)
+	for side in [-1, 1]:
+		var dx: float = side * (width / 2.0 - 28)
+		_pad(dx, -41, 49, 49, 15, 24, DARK)
+		_pad(dx, -41, 43, 43, 22, 21, EDGE)
+		_pad(dx, -41, 36, 36, 24, 18, panel)
+		for j in 15:
+			var d := Vector2.from_angle(-0.72 + j * 0.326)
+			var col := INK
+			if side < 0:
+				col = Color("e65c43") if j < 7 else Color("52baff")
+			_bar(Vector2(dx,-41) + d * 25, Vector2(dx,-41) + d * 29, 2.0, 16, col)
+		_pad(dx, -28, 2, 7, 25, 1, INK)
+		var vent_width := width * 0.5 - 73
+		var x := float(side) * (vent_width * 0.5 + 12)
+		for j in 6:
+			_pad(x, -18 - j * 8, vent_width, 3, 15, 1, KEY)
+		_pad(x, -34, 16, 6, 18, 2, EDGE)
+	var hazard := Color("ff4d41")
+	_bar(Vector2(-8, -45), Vector2(8, -45), 2, 16, hazard)
+	for side in [-1, 1]:
+		_bar(Vector2(8 * side, -45), Vector2(0, -31), 2, 16, hazard)
+	var result := _finish("CentreStack")
+	result.position = mount
+	result.rotation.x = 0.14
+	return result
+
+
+func _finish(label: String) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
-	mi.name = "SpokeControls"
+	mi.name = label
 	mi.mesh = _surface.commit()
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true

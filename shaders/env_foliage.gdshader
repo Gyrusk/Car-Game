@@ -36,7 +36,10 @@ void fragment() {
 	vec3 base = tint * (0.30 + 1.2 * lum) * tint_gain;
 	float w = clamp(wet, 0.0, 1.0);
 	base *= mix(1.0, 0.72, w * 0.85);
+	float variation = 0.5 + 0.5 * sin(wpos.x * 0.83 + wpos.z * 1.28 + wpos.y * 1.47);
+	base *= mix(vec3(0.73, 0.83, 0.81), vec3(1.14, 1.07, 0.86), variation);
 	ALBEDO = base;
+	AO = mix(0.69, 1.0, lum);
 	ROUGHNESS = mix(0.88, 0.32, w * 0.75);
 	SPECULAR = 0.22;
 	METALLIC = 0.0;

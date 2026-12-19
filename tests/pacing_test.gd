@@ -22,6 +22,14 @@ func _run() -> void:
 	await process_frame
 	game.menu_open = false
 	game.menu.hide()
+	for preset in [1, 2, 0]:
+		game.atmo.apply_quality(preset)
+		await process_frame
+		var asphalt: Texture2D = game.world.road_mat.get_shader_parameter("asphalt")
+		assert(asphalt.resource_path.contains("/tex4k/" if preset == 0 else "/tex2k/"))
+		assert(game.atmo.env.ssr_enabled == (preset == 0))
+	for key in ["office017", "office018A"]:
+		assert(game.world.mats[key].get_shader_parameter("facade") != null)
 	game.settings["pacing"] = 0
 	for i in 6:
 		assert(game.menu._row_model("pacing", false).value == Game.PACING_NAMES[i])
@@ -39,5 +47,5 @@ func _run() -> void:
 			game.cam_pos += Vector3(4, 0, 0)
 			game._update_camera(0.005)
 			assert(game.cam.global_position.distance_to(pos) < 0.05)
-	print("PASS pacing limits, menu cycling and seven driving cameras")
+	print("PASS quality changes, facades, pacing limits, menu cycling and seven driving cameras")
 	quit()

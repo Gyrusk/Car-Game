@@ -261,6 +261,10 @@ func _load_model() -> void:
 				sn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# apply material rework
 	_rework_materials(tilt_root)
+	if screen_mesh:
+		var stack := preload("res://scripts/steering_trim.gd").new().console(String(spec["model"]))
+		stack.layers = CAR_LAYER
+		screen_mesh.add_child(stack)
 	if steer_node:
 		# Give the rim clearance below the gauge sightline.
 		steer_node.position.y -= 0.023
@@ -335,20 +339,20 @@ func _dup_and_tune(mat: Material, mi: MeshInstance3D) -> StandardMaterial3D:
 	var low := nm.to_lower()
 	if low == "glass" or low == "glass_dark" or low.begins_with("glass"):
 		dup.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		dup.albedo_color = Color(0.07, 0.115, 0.125, 0.21 if low == "glass" else 0.49)
+		dup.albedo_color = Color(0.07, 0.115, 0.125, 0.33 if low == "glass" else 0.61)
 		dup.metallic = 0.0
-		dup.roughness = 0.12
+		dup.roughness = 0.075
 		dup.metallic_specular = 0.55
 		dup.cull_mode = BaseMaterial3D.CULL_DISABLED
 		dup.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
 		glass_mats.append(dup)
 	elif low.begins_with("paint"):
-		dup.metallic = 0.38
-		dup.roughness = 0.235
+		dup.metallic = 0.49
+		dup.roughness = 0.205
 		dup.metallic_specular = 0.48
 		dup.clearcoat_enabled = true
 		dup.clearcoat = 0.95
-		dup.clearcoat_roughness = 0.16
+		dup.clearcoat_roughness = 0.095
 		# primary body paint from the manifest; roof/accent paints keep factory colour
 		if _primary_paint_names.has(low) or _primary_paint_names.is_empty():
 			if not (low.contains("white") or low.contains("cream") or low.contains("grey")):
@@ -378,17 +382,28 @@ func _dup_and_tune(mat: Material, mi: MeshInstance3D) -> StandardMaterial3D:
 		if low == "skin":
 			dup.albedo_color = Color(1.75, 1.78, 1.80)
 		elif low == "trim":
-			dup.albedo_color = Color(1.48, 1.50, 1.54)
+			if spec["drive"] != "FWD":
+				dup.albedo_color = Color(1.96, 1.54, 1.19)
+			else:
+				dup.albedo_color = Color(1.41, 1.47, 1.53)
 			dup.roughness = 0.53
 		if dup.normal_enabled:
-			dup.normal_scale = 0.72
+			dup.normal_scale = 1.12
+	elif low in ["disc", "disc_hat", "exhaust", "bolt", "reflector", "mesh_hex", "grille_frame"]:
+		dup.metallic = 0.89
+		dup.roughness = 0.18 if low == "reflector" else (0.34 if low == "disc" else 0.43)
+	elif low in ["lens", "lens_smoke", "lamp_red", "lamp_reddark", "projector", "lamp_amber"]:
+		dup.clearcoat_enabled = true
+		dup.clearcoat = 0.95
+		dup.clearcoat_roughness = 0.085
+		dup.roughness = 0.18
 	elif low == "mirror":
 		dup.metallic = 0.94
 		dup.albedo_color = Color("8898a4")
 		dup.roughness = 0.145
 	elif low.contains("chrome") or low.begins_with("alloy") or low in ["steel", "alu", "satin"]:
 		dup.metallic = 0.91
-		dup.roughness = 0.245 if low.contains("chrome") else 0.34
+		dup.roughness = 0.155 if low.contains("chrome") else 0.27
 	elif low.contains("tyre") or low.contains("tire") or low.contains("rubber") or low.contains("tread"):
 		dup.roughness = 0.88
 		dup.metallic = 0.0
@@ -647,6 +662,8 @@ func set_view(mode: int) -> void:
 	if _view_mode == mode:
 		return
 	_view_mode = mode
+	for pane in glass_mats:
+		pane.albedo_color.a = 0.075 if mode == 3 else (0.61 if pane.resource_name.to_lower().contains("dark") else 0.33)
 	if screen_mesh == null:
 		return
 	if mode == 3:

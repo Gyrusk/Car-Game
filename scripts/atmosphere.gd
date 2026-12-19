@@ -14,7 +14,7 @@ extends Node
 ##                   no SSIL / volumetric fog, 4-octave clouds.
 ##   2 Performance : FSR 2.2 Quality (0.67x internal, built-in temporal AA), no MSAA/SMAA,
 ##                   lightweight SSAO, orthogonal shadows (1024), 3-octave clouds; strongest post sharpening.
-## SSR is off on every preset to keep frame times down.
+## Ultra adds short screen-space reflection rays to the environment capture.
 ## wet gloss comes from low-roughness specular + sky reflections instead.
 
 signal thunder(strength: float, delay: float)
@@ -95,8 +95,8 @@ func build() -> void:
 	env.ssao_light_affect = 0.4
 	env.ssao_horizon = 0.06
 	env.ssil_enabled = false
-	env.ssr_enabled = false
-	env.ssr_max_steps = 56
+	env.ssr_enabled = quality == 0
+	env.ssr_max_steps = 28
 	env.ssr_fade_in = 0.12
 	env.ssr_fade_out = 2.4
 	env.ssr_depth_tolerance = 0.22
@@ -264,8 +264,8 @@ func apply_quality(q: int) -> void:
 		env.ssao_radius = [1.8, 1.6, 1.5][quality]
 		env.ssao_intensity = [2.15, 1.85, 1.6][quality]
 		env.ssil_enabled = false
-		env.ssr_enabled = false
-		env.ssr_max_steps = 56
+		env.ssr_enabled = quality == 0
+		env.ssr_max_steps = 28
 		env.volumetric_fog_enabled = quality == 0 and weather != 0
 		env.glow_enabled = true
 		env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
@@ -292,6 +292,7 @@ func apply_quality(q: int) -> void:
 
 
 func set_time_mode(m: int) -> void:
+	_sky_t = 0.0
 	time_mode = clampi(m, 0, TIME_PRESETS.size() - 1)
 	if TIME_PRESETS[time_mode] >= 0.0:
 		tod = TIME_PRESETS[time_mode]
@@ -351,7 +352,7 @@ func update(delta: float, focus: Vector3, cam_pos: Vector3) -> void:
 		sun.basis = Basis.looking_at(-s, up)
 	# strong key light on clear days, soft overcast; slight lift at golden hour so low sun still reads
 	var sun_clear := smoothstep(-0.02, 0.16, elev) * (1.0 - 0.80 * ov) * (1.0 - 0.45 * fog_w)
-	sun.light_energy = 3.15 * sun_clear * (1.0 + 0.10 * golden)
+	sun.light_energy = 2.86 * sun_clear * (1.0 + 0.10 * golden)
 	var sun_col_day := Color(1.0, 0.955, 0.885)
 	var sun_col_low := Color(1.0, 0.50, 0.22)
 	sun.light_color = sun_col_low.lerp(sun_col_day, smoothstep(0.02, 0.42, elev)).lerp(Color(0.86, 0.88, 0.94), ov * 0.52)
@@ -385,7 +386,7 @@ func update(delta: float, focus: Vector3, cam_pos: Vector3) -> void:
 
 	# --- ambient fill: cool blue sky by day, warm bounce at golden hour, deep blue night ---
 	var day_fac := 1.0 - night
-	var sky_contrib := lerpf(1.0, 0.32, night)
+	var sky_contrib := lerpf(0.81, 0.32, night)
 	sky_contrib = lerpf(sky_contrib, 0.58, golden * day_fac)       # warm ambient bounce during golden hour
 	env.ambient_light_sky_contribution = sky_contrib
 	var amb_day := Color(0.36, 0.46, 0.62)
@@ -395,7 +396,7 @@ func update(delta: float, focus: Vector3, cam_pos: Vector3) -> void:
 	amb_col = amb_col.lerp(Color(0.40, 0.45, 0.53), ov * 0.65 * day_fac)
 	amb_col = amb_col.lerp(amb_night, night)
 	env.ambient_light_color = amb_col
-	var amb_energy := lerpf(0.69, 0.62, night)
+	var amb_energy := lerpf(0.77, 0.62, night)
 	amb_energy *= lerpf(1.0, 0.86, ov * day_fac)
 	amb_energy *= lerpf(1.0, 1.14, golden * day_fac)
 	amb_energy *= lerpf(1.0, 1.28, night * (1.0 - ov) * (1.0 - wet))  # clearer nights read a touch brighter
@@ -415,7 +416,7 @@ func update(delta: float, focus: Vector3, cam_pos: Vector3) -> void:
 	haze = haze.lerp(Color(0.035, 0.050, 0.095), night * 0.94)
 	env.fog_light_color = haze
 	env.fog_light_energy = lerpf(1.0, 0.72, night)
-	env.fog_density = 0.00016 + ov * 0.00092 + rain_w * 0.00030 + fog_w * 0.0048 + night * 0.00010
+	env.fog_density = 0.00034 + ov * 0.00092 + rain_w * 0.00030 + fog_w * 0.0048 + night * 0.00010
 	env.fog_aerial_perspective = 0.30
 	env.fog_sky_affect = clampf(0.05 + ov * 0.12 + fog_w * 0.30 + rain_w * 0.08, 0.0, 0.86)
 	env.fog_sun_scatter = 0.22 + golden * 0.25
@@ -446,15 +447,14 @@ func update(delta: float, focus: Vector3, cam_pos: Vector3) -> void:
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 
 	# --- quality-gated effects ---
-	# SSR is intentionally off: ray marching is expensive and loses offscreen reflections.
-	# wet gloss comes from low roughness + sky/environment reflections instead.
-	env.ssr_enabled = false
+	# Keep the environment capture for rays leaving the screen.
+	env.ssr_enabled = quality == 0
 	env.ssil_enabled = false
 	env.ssao_enabled = true
 
 	# --- colour grade (final polish happens in post_fx.gd) ---
 	env.adjustment_enabled = true
-	env.adjustment_saturation = lerpf(1.05, 0.98, ov * 0.65) + golden * 0.06
+	env.adjustment_saturation = lerpf(0.97, 0.95, ov * 0.65) + golden * 0.06
 	env.adjustment_contrast = 1.02 + golden * 0.03
 	env.adjustment_brightness = 1.0
 

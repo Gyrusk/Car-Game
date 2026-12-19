@@ -101,6 +101,13 @@ func _process(_delta: float) -> void:
 		set_process(false)
 
 
+func _road_detail(world: Object) -> void:
+	var folder := "res://assets/world/tex4k/" if quality == 0 else TEX2K_DIR
+	var maps := {"asphalt": "diff", "normals": "nor", "rough_map": "rough"}
+	for key in maps:
+		world.road_mat.set_shader_parameter(key, load(folder + "asphalt_02_" + maps[key] + ".jpg"))
+
+
 func _try_polish() -> void:
 	if _polished:
 		return
@@ -116,6 +123,7 @@ func _try_polish() -> void:
 	if world == null:
 		return
 	_polish_world(world)
+	_road_detail(world)
 	_polished = true
 	if _built:
 		set_process(false)
@@ -124,6 +132,8 @@ func _try_polish() -> void:
 ## Quality preset 0 = Ultra, 1 = High, 2 = Performance. Called automatically by Atmosphere.
 func apply_quality(q: int) -> void:
 	quality = clampi(q, 0, 2)
+	if _polished:
+		_road_detail(_host.world)
 	sharpen = SHARPEN_BY_QUALITY[quality] if sharpen_override < 0.0 else sharpen_override
 	_push()
 

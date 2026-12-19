@@ -547,40 +547,57 @@ func _tower_core(frame: Transform3D, x0: float, x1: float, z0: float, z1: float,
 	var bx := (dp - 1.1) / bays_x
 	var bz := (wd - 1.1) / bays_z
 	var band_col := accent.lerp(concrete, 0.35)
-	for f in floors:
-		var y := yb + f * FLOOR_H
-		var gy0 := y + 0.92
-		var gy1 := y + 2.84
-		# spandrel bands
-		_box("concrete", frame, 0.0, x0 - 0.08, y + 0.24, zc, 0.22, 0.48, wd + 0.06, band_col)
-		_box("concrete", frame, 0.0, x1 + 0.08, y + 0.24, zc, 0.22, 0.48, wd + 0.06, band_col * 0.92)
-		_box("concrete", frame, 0.0, xc, y + 0.24, z0 - 0.08, dp + 0.06, 0.48, 0.22, band_col * 0.96)
-		_box("concrete", frame, 0.0, xc, y + 0.24, z1 + 0.08, dp + 0.06, 0.48, 0.22, band_col * 0.96)
-		# glazing bays: front (-X)
-		for b in bays_x:
-			var zl := z0 + 0.55 + b * bz + 0.14
-			var zr := zl + bz - 0.28
-			if rng.randf() < 0.86:
-				_glass_front(frame, x0 - 0.075, zl, zr, gy0, gy1, glass_tint * rng.randf_range(0.8, 1.25), rng.randf())
-		# back (+X)
-		for b in bays_x:
-			var zl2 := z0 + 0.55 + b * bz + 0.14
-			var zr2 := zl2 + bz - 0.28
-			_q_uv("glass", frame, Vector3(x1 + 0.075, gy1, zr2), Vector3(x1 + 0.075, gy1, zl2), Vector3(x1 + 0.075, gy0, zl2), Vector3(x1 + 0.075, gy0, zr2), Vector3(1, 0, 0), glass_tint * rng.randf_range(0.8, 1.2),
-				Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0), Vector2(0, rng.randf()))
-		# sides (-Z, +Z)
-		for b in bays_z:
-			var xl := x0 + 0.55 + b * bx + 0.14
-			var xr := xl + bx - 0.28
-			if rng.randf() < 0.86:
-				_glass_side(frame, -1, z0 - 0.075, xl, xr, gy0, gy1, glass_tint * rng.randf_range(0.8, 1.22), rng.randf())
-				_glass_side(frame, 1, z1 + 0.075, xl, xr, gy0, gy1, glass_tint * rng.randf_range(0.8, 1.22), rng.randf())
-	# vertical accent fins on taller towers
-	if floors >= 9:
-		var fin_col := accent
-		for b in range(1, bays_x, 2):
-			var fz := z0 + 0.55 + b * bz
-			_box("wall", frame, 0.0, x0 - 0.12, (yb + yt) * 0.5, fz, 0.28, yt - yb, 0.42, fin_col)
+	# Replace hundreds of coplanar panes with four tiled panels inside the pilasters.
+	if floors >= 7:
+		var masonry := int(absf(zc + frame.origin.x + frame.origin.z)) % 2 == 0
+		var key := "office018A" if masonry else "office017"
+		var vertical := float(floors) / (6.0 if masonry else 12.0)
+		var corners := [Vector3(x0, yt, z0), Vector3(x0, yt, z1), Vector3(x1, yt, z1), Vector3(x1, yt, z0)]
+		for edge in 4:
+			var a: Vector3 = corners[edge]
+			var b: Vector3 = corners[(edge + 1) % 4]
+			var down := Vector3.DOWN * (yt - yb)
+			var horizontal := maxf(1.0, roundf(a.distance_to(b) / (18.0 if masonry else 30.0)))
+			_q_uv(key, frame, a, b, b + down, a + down, down.cross(b - a).normalized(), Color.WHITE,
+				Vector2.ZERO, Vector2(horizontal, 0), Vector2(horizontal, vertical), Vector2(0, vertical))
+		for level in range(4, floors, 5):
+			var fy := yb + level * (yt - yb) / floors
+			_box("concrete", frame, 0.0, xc, fy, zc, dp + 0.36, 0.16, wd + 0.36, band_col)
+	else:
+		for f in floors:
+			var y := yb + f * FLOOR_H
+			var gy0 := y + 0.92
+			var gy1 := y + 2.84
+			# spandrel bands
+			_box("concrete", frame, 0.0, x0 - 0.08, y + 0.24, zc, 0.22, 0.48, wd + 0.06, band_col)
+			_box("concrete", frame, 0.0, x1 + 0.08, y + 0.24, zc, 0.22, 0.48, wd + 0.06, band_col * 0.92)
+			_box("concrete", frame, 0.0, xc, y + 0.24, z0 - 0.08, dp + 0.06, 0.48, 0.22, band_col * 0.96)
+			_box("concrete", frame, 0.0, xc, y + 0.24, z1 + 0.08, dp + 0.06, 0.48, 0.22, band_col * 0.96)
+			# glazing bays: front (-X)
+			for b in bays_z:
+				var zl := z0 + 0.55 + b * bz + 0.14
+				var zr := zl + bz - 0.28
+				if rng.randf() < 0.86:
+					_glass_front(frame, x0 - 0.075, zl, zr, gy0, gy1, glass_tint * rng.randf_range(0.8, 1.25), rng.randf())
+			# back (+X)
+			for b in bays_z:
+				var zl2 := z0 + 0.55 + b * bz + 0.14
+				var zr2 := zl2 + bz - 0.28
+				_q_uv("glass", frame, Vector3(x1 + 0.075, gy1, zr2), Vector3(x1 + 0.075, gy1, zl2), Vector3(x1 + 0.075, gy0, zl2), Vector3(x1 + 0.075, gy0, zr2), Vector3(1, 0, 0), glass_tint * rng.randf_range(0.8, 1.2),
+					Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0), Vector2(0, rng.randf()))
+			# sides (-Z, +Z)
+			for b in bays_x:
+				var xl := x0 + 0.55 + b * bx + 0.14
+				var xr := xl + bx - 0.28
+				if rng.randf() < 0.86:
+					_glass_side(frame, -1, z0 - 0.075, xl, xr, gy0, gy1, glass_tint * rng.randf_range(0.8, 1.22), rng.randf())
+					_glass_side(frame, 1, z1 + 0.075, xl, xr, gy0, gy1, glass_tint * rng.randf_range(0.8, 1.22), rng.randf())
+		# vertical accent fins on taller towers
+		if floors >= 9:
+			var fin_col := accent
+			for b in range(1, bays_z, 2):
+				var fz := z0 + 0.55 + b * bz
+				_box("wall", frame, 0.0, x0 - 0.12, (yb + yt) * 0.5, fz, 0.28, yt - yb, 0.42, fin_col)
 	# top: parapet + crown + antenna
 	_box("wall", frame, 0.0, x0 + 0.05, yt + 0.55, zc, 0.3, 1.1, wd, accent)
 	_box("wall", frame, 0.0, x1 - 0.05, yt + 0.55, zc, 0.3, 1.1, wd, accent)

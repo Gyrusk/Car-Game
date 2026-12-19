@@ -54,7 +54,20 @@ void fragment() {
 		float curtain = 0.64 + 0.36 * step(0.5, hash11(floor(UV.x * 6.0 + rnd * 4.0)));
 		// dim off-windows get a faint interior bounce, avoids dead black holes
 		float amb = 0.025 + 0.05 * fract(rnd * 7.13);
-		vec3 glass = col * panel * (0.86 + 0.14 * UV.y);
+		// Recessed window reveals. Project the view ray onto a plane behind the glass.
+		vec3 ray = (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz;
+		vec3 outward = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
+		vec2 parallax = vec2(dot(ray, cross(vec3(0.,1.,0.), outward)), ray.y);
+		vec2 room = UV - parallax * vec2(0.09, 0.16) / max(0.24, dot(ray, outward));
+		vec2 edge = min(room, 1.0 - room);
+		float reveal = smoothstep(0.0, 0.05, min(edge.x, edge.y));
+		float blinds = 0.5 + 0.5 * cos(88.0 * room.y);
+		float shade = step(0.52, tone) * smoothstep(0.31 + rnd * 0.4, 0.4 + rnd * 0.4, room.y);
+		float bar = 1.0 - smoothstep(0.009, 0.015 + fwidth(UV.x), abs(UV.x - 0.5));
+		vec3 glass = col * (0.31 + 0.42 * UV.y) * mix(0.45, 1.0, reveal);
+		glass = mix(glass, vec3(0.25, 0.23, 0.18) * (0.75 + 0.25 * blinds), shade * reveal);
+		glass *= 1.0 - 0.82 * bar;
+		grad *= reveal * (1.0 - bar) * (1.0 - 0.64 * shade);
 		ALBEDO = mix(glass * 0.82, warm * 0.26, lit * 0.8) * mix(0.72, 1.0, frame + 0.25);
 		METALLIC = mix(glass_metallic, 0.0, lit);
 		ROUGHNESS = mix(mix(glass_rough, 0.55, lit * 0.8), 0.6, lit * 0.35);

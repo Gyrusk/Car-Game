@@ -87,7 +87,14 @@ void fragment() {
 	} else {
 		track = band(lat, 0.0, 0.5) * 0.5 + band(abs(lat), 2.2, 0.5);
 	}
-	base *= 1.0 - 0.17 * track;
+	// Twin polished wheel paths, softened to avoid ruler-straight black stripes.
+	float lane_width = style < 0.5 ? 2.75 : (style < 1.5 ? 3.55 : 4.2);
+	float lateral = abs(lat) - (style > 0.5 && style < 1.5 ? 0.85 : 0.0);
+	float path = abs(mod(lateral + 0.10 * (mid - 0.5), lane_width) - lane_width * 0.5);
+	track = (1.0 - smoothstep(0.06, 0.48 + px_m, abs(path - 0.76))) * (0.4 + 0.6 * mid);
+	float shoulder = smoothstep(halfw - 1.05, halfw - 0.08, abs(lat) + 0.28 * (mid - 0.5));
+	base *= 1.0 - 0.22 * track;
+	base = mix(base, vec3(0.245, 0.177, 0.115) * (0.64 + agg * 0.54), shoulder * mid * 0.57 * (1.0 - wet));
 
 	// repair patches: rectangular darker/lighter areas picked by cell hash (anti-aliased edges)
 	vec2 pcoord = wxz / vec2(7.0, 11.0);
@@ -175,7 +182,7 @@ void fragment() {
 	NORMAL_MAP = mix(NORMAL_MAP, vec3(0.5 + rip2 * 0.35, 0.5 - rip2 * 0.35, 1.0), 0.5 * (1.0 - puddle));
 
 	ALBEDO = base * albedo_gain;
-	float rough_dry = clamp(0.71 + 0.27 * r1 + (r2 - 0.5) * 0.18 - track * 0.07 + (agg - 0.5) * 0.06 * close_detail, 0.42, 0.98);
+	float rough_dry = clamp(0.61 + 0.29 * r1 + (r2 - 0.5) * 0.18 - track * 0.14 + (agg - 0.5) * 0.06 * close_detail, 0.42, 0.98);
 	// wet film: glossy enough to catch soft sky / lamp reflections, rough enough that heavy monsoon
 	// overcast skies don't bloom into a blown-white sheet (kept below glow threshold)
 	float rough_film = 0.26 + 0.14 * r2 - 0.03 * track;

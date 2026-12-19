@@ -34,10 +34,13 @@ func _init() -> void:
 		check(v.smokes.size() == 4, "%s four tyre smoke emitters" % s.name)
 		check(v.paint_mats[0].clearcoat_enabled, s.name + " paint clearcoat")
 		check(v.screen_mesh != null and v.screen_surface >= 0, s.name + " screen surface found")
+		check(v.screen_mesh.has_node("CentreStack"), s.name + " dashboard control geometry")
 		c.set_view(3)
+		check(v.glass_mats[0].albedo_color.a < 0.1, s.name + " interior glass clarity")
 		check(v.instruments != null and v.instruments.active, s.name + " live cockpit gauges")
 		check(v.screen_mesh.get_surface_override_material(v.screen_surface) == v.screen_material, s.name + " active instruments")
 		c.set_view(0)
+		check(v.glass_mats[0].albedo_color.a > 0.3, s.name + " exterior glass tint restored")
 		check(not v.instruments.active and v.screen_mesh.get_surface_override_material(v.screen_surface) == v.factory_screen, s.name + " inactive cockpit in chase")
 		check(v.steer_node.has_node("SpokeControls"), s.name + " wheel switchgear")
 		# geometry sanity: wheels inside body envelope and on the ground

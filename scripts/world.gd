@@ -284,6 +284,15 @@ func _make_materials() -> void:
 	win.shader = preload("res://shaders/env_window.gdshader")
 	mats["glass"] = win
 	_night_mats.append(win)
+	for id in ["017", "018A"]:
+		var panels := ShaderMaterial.new()
+		panels.shader = preload("res://shaders/curtain_wall.gdshader")
+		var prefix := "res://assets/world/facades/Facade%s_" % id
+		panels.set_shader_parameter("facade", load(prefix + "color.jpg"))
+		panels.set_shader_parameter("gloss_data", load(prefix + "rough.jpg"))
+		panels.set_shader_parameter("offices", load(prefix + "emit.jpg"))
+		mats["office" + id] = panels
+		_night_mats.append(panels)
 
 	var sign_mat := StandardMaterial3D.new()
 	sign_mat.albedo_texture = load("res://assets/world/signs_atlas.png")

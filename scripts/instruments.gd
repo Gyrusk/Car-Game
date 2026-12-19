@@ -10,6 +10,8 @@ var car: CarSim
 var accent: Color
 var timer := 0.0
 var active := false
+var routes: Array[PackedVector2Array] = []
+var bounds: Array[Rect2] = []
 
 
 func bind(c: CarSim) -> void:
@@ -77,15 +79,58 @@ func _draw() -> void:
 		_label("STALL", 320, 202, 21, RED)
 	elif car.lights_on:
 		_label("HIGH" if car.high_beam else "LOW", 320, 202, 18, accent)
-	draw_rect(Rect2(650, 7, 364, 48), Color("152430"))
-	_label(car.spec.name.to_upper(), 832, 30, 26, accent)
-	_label(str(roundi(speed)), 748, 108, 67)
-	_label("km/h", 748, 152, 21, GREY)
-	draw_line(Vector2(827, 72), Vector2(827, 161), GREY, 1.0)
-	_label("%d" % roundi(engine.rpm()), 919, 98, 42)
-	_label("RPM", 919, 144, 21, GREY)
+	_console()
+
+
+# Cache simplified routes once. Skip distant roads and batch local lines on the atlas.
+func _console() -> void:
+	var origin := Vector2(car.px, car.pz)
+	if routes.is_empty() and car.world is GameWorld:
+		for road in car.world.polylines:
+			var pts: PackedVector2Array = road.pts
+			var route := PackedVector2Array()
+			var box := Rect2(pts[0], Vector2.ZERO)
+			for point in pts:
+				if route.is_empty() or point.distance_squared_to(route[-1]) > 144.0:
+					route.append(point)
+					box = box.expand(point)
+			route.append(pts[0] if road.closed else pts[-1])
+			routes.append(route)
+			bounds.append(box.grow(190.0))
+	var center := Vector2(784, 116)
+	var lines := PackedVector2Array()
+	var axes := Transform2D(car.yaw, Vector2.ZERO)
+	draw_rect(Rect2(644, 2, 278, 220), Color("132534"))
+	for i in routes.size():
+		if not bounds[i].has_point(origin):
+			continue
+		var prev := Vector2.ZERO
+		var inside := false
+		for point in routes[i]:
+			var rel: Vector2 = axes * (origin - point)
+			var valid := absf(rel.x) < 135 and absf(rel.y) < 99
+			if valid and inside:
+				lines.append(center + prev)
+				lines.append(center + rel)
+			prev = rel
+			inside = valid
+	if lines.size():
+		draw_multiline(lines, Color("081624"), 12)
+		draw_multiline(lines, Color("66889b"), 7)
+	draw_circle(center, 24, Color("0c1829"))
+	draw_colored_polygon(PackedVector2Array([center + Vector2(0,-19), center + Vector2(15,14), center + Vector2(0,7), center + Vector2(-15,14)]), accent)
+	draw_rect(Rect2(646, 4, 270, 37), Color("0a1826"))
+	# Vega has only a centre display. Keep speed and engine state visible with HUD off.
+	if car.spec.id == "vega_120":
+		_label("%d km/h" % roundi(car.speed_kmh()), 780, 22, 32, WHITE)
+		draw_rect(Rect2(646, 180, 270, 42), Color("0a1826"))
+		var stalled := car.dt.state == "stalled"
+		_label("STALL" if stalled else "%d RPM" % roundi(car.dt.rpm()), 780, 202, 25, RED if stalled else accent)
+	else:
+		_label(car.spec.name.to_upper(), 782, 22, 21, WHITE)
+	_label(car.dt.gear_label(), 971, 52, 53, accent)
+	_label("FUEL", 971, 119, 20, GREY)
 	var pct := car.fuel / float(car.spec.get("tank", 40))
-	_label("E", 677, 194, 19)
-	_label("F", 987, 194, 19)
-	for i in 22:
-		draw_rect(Rect2(701 + 12 * i, 187, 9, 14), accent if i < roundi(pct * 22) else Color("253242"))
+	_label("%d%%" % roundi(100 * pct), 971, 151, 28)
+	for i in 8:
+		draw_rect(Rect2(932 + 10 * i, 182, 7, 17), accent if i < roundi(pct * 8) else Color("253242"))

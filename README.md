@@ -1,5 +1,7 @@
 # Indian Driving Simulator
 
+[Project handoff and next steps](HANDOFF.md) · [Contributor instructions](AGENTS.md)
+
 A free-roam, manual-transmission driving simulator set in a fictional South Indian city and its
 countryside, built with **Godot 4.8 (Forward+, Vulkan)**. Learn clutch control in eight
 Indian-market vehicles, keep left on a living Indian road network, and drive from a dense city of
@@ -331,7 +333,7 @@ binding.
   and splashes, lightning + thunder, fog, ACES tonemapping (white 6.0, exposure 0.90 day / 0.98
   night), SSAO and volumetric fog (Ultra), restrained glow (`glow_hdr_luminance_cap` 1.55 day →
   0.95 night, bloom 0), and a precision-robust custom sky shader with sun, moon, round stars,
-  Milky Way and five-octave multi-layer billowy clouds. Screen-space reflections are disabled.
+  Milky Way and five-octave multi-layer billowy clouds. Ultra adds screen-space reflections alongside the local probe.
 - **Final post-process & material polish (`scripts/post_fx.gd`, `shaders/post_fx.gdshader`):**
   CanvasLayer 0 (below HUD/menu on layer 1, so UI stays pixel-sharp): 5-tap clamped sharpening,
   wide clarity, ACES-friendly filmic grade and vignette, with per-preset strength (0.28/0.28/0.40
@@ -373,6 +375,18 @@ binding.
   animation updates are distance-decimated and staggered.
 
 ## Graphics presets
+
+Ultra uses 4K asphalt diffuse, normal and roughness maps plus 28-step screen-space
+reflections. High keeps native resolution with 2K asphalt and uses the sky and car
+probe for reflections. Performance uses 2K asphalt with upscaling. Moving the camera
+can reveal missing offscreen detail in reflections. Try High if Ultra dips in rain.
+
+Tall offices use two tiled façades with illuminated windows. Smaller blocks use
+recessed glazing and blinds. Near and distant trees share culling bounds.
+The eight existing right-hand-drive models have revised paint, lenses and glass,
+a fitted centre panel and a heading-up map of local roads. The rotary knobs
+are decorative. Vega shows speed and RPM on the centre display.
+
 
 The project renders at native **1920×1080 fullscreen** (`window/size/mode=3`, viewport 1920×1080,
 stretch disabled, `scaling_3d/scale=1.0`, anisotropy 16×, debanding on; windowed F11 override
@@ -416,6 +430,20 @@ These are game frame intervals on a scripted route, not display scanout times.
 | VRR 72 | 71.9 | 52.7 | 17.46 |
 
 ## Performance Benchmarks
+
+### Current graphics pass
+
+RTX 4060 Laptop, Vulkan Forward+, 1920×1080 Ultra, VRR Auto, daytime city,
+720 measured frames per scripted run. Frame intervals include live traffic.
+
+| View | Average FPS | 1% low FPS | Median ms | p99 ms | VRAM MiB |
+|---|---:|---:|---:|---:|---:|
+| Chase | 86.0 | 61.9 | 11.69 | 14.97 | 2186 |
+| Cockpit | 83.1 | 61.4 | 12.02 | 15.49 | 2201 |
+
+The previous VRR Auto chase run averaged 88.4 FPS. The difference of 2.4 FPS
+is from single runs. The figures below describe earlier builds.
+
 
 ### City driving test release
 
@@ -504,6 +532,7 @@ godot --path . --resolution 1920x1080 -s tests/gallery.gd
 |---|---|---|
 | `gears.gd` | Gentle launches, high-gear stalls, gearing, speed/RPM formula, tractive force, 21 km/h uphill load, idle crawl | Pass |
 | `lugging.gd` | Closed-throttle stall table for 2nd–6th, band cruising, low range, 6% grade lugging, clutch-disengaged safety, bump starts | Pass |
+| `pacing_test.gd` | Quality switching, façade textures, VRR caps, frame pacing menu and seven camera modes | Pass |
 | `city_test.gd` | Manual launch through third gear to a controlled stop, missed gear and overshoot | Pass |
 | `drivetrain_test.gd` | Idle stability, A/C idle load, 10%/15%/25%/35% RT first and reverse launches for all 8 cars, clutch dump, third-gear starts, engine braking, limiter, clutchless rev-match, money shift over-rev, clutch heat/fade, restart, 4WD modes, payload effect | Pass |
 | `fleet_test.gd` | All 8 GLBs loaded, RHD steering position, 4 wheel assemblies, steering/spin animation, paint/glass/lamp materials, spotlights, cockpit/hood/rear anchors, Ackermann | Pass |
@@ -603,7 +632,7 @@ No engine executables, caches or temporary downloads are tracked in Git (the loc
   thread streaming; some building kits repeat; close-up tree leaf cards can read as sparse shards
   under a canopy; some median/pillar colliders intentionally intrude ~0.4–0.6 m at road edges;
   distant horizon clouds remain stylized.
-- **Graphics** use temporal AA on Ultra and High. SSR and DLSS are disabled. FSR 2.2
+- **Graphics** use temporal AA on Ultra and High. SSR runs on Ultra. DLSS is unavailable. FSR 2.2
   Performance mode can soften fine details. Live rear-view video is not implemented.
 - **Performance** varies with weather, traffic, camera and power limits. The current
   benchmarks cover Ultra in daylight and do not establish a sustained 120 FPS.

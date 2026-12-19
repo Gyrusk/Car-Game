@@ -83,6 +83,11 @@ Original artwork generated procedurally by this project (`tools/prepare_vehicles
 Assets added under `assets/world/` for the open-world overhaul (world.gd / streets.gd / greenery.gd / atmosphere.gd).
 Existing credits in `CREDITS.md` still apply (asphalt_02, grass_ground, grey_plaster, palm-tree.glb, island_tree_02.glb are reused).
 
+## Graphics update
+
+- [Facade 017](https://ambientcg.com/view?id=Facade017) and [Facade 018 A](https://ambientcg.com/view?id=Facade018A) by ambientCG, CC0. Colour, emission and roughness maps are used on office towers.
+- [Asphalt 02](https://polyhaven.com/a/asphalt_02) by Poly Haven, CC0. Ultra uses the 4K diffuse, OpenGL normal and roughness maps.
+
 ## Poly Haven (CC0 1.0)
 
 https://polyhaven.com/license
